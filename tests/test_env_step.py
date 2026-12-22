@@ -63,7 +63,7 @@ def test_obs_layout_fifo_and_queue_decay():
     assert info3["slot_metrics"].num_tasks == 3
 
 
-def test_real_dataset_single_slot_episode():
+def test_configured_single_slot_episode():
     cfg = SimulationConfig.from_yaml(ROOT / "configs/paper_5vs.yaml")
     env = VecEnv(cfg, root_dir=ROOT, seed=42)
     obs = env.reset(slot_idx=0)

@@ -15,6 +15,10 @@ __pycache__/
 /web/frontend/dist/
 /web/frontend/*.tsbuildinfo
 
+/data/
+/demo/data.js
+/demo/models.js
+
 /DEVIATIONS.md
 /docs/dqn_family.html
 /references/

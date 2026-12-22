@@ -1,4 +1,4 @@
-"""Export real simulator inputs to demo/data.js for the step-by-step web UI.
+"""Export local or synthetic simulator inputs for the standalone web demo.
 
 Usage:
     python scripts/export_demo_data.py
@@ -14,8 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.vec.config import SimulationConfig  # noqa: E402
-from src.vec.data_loader import load_task_slot  # noqa: E402
-from src.vec.mobility import BusMobility  # noqa: E402
+from src.vec.env import VecEnv  # noqa: E402
 
 SLOTS = [120, 121, 122]
 OUT = ROOT / "demo" / "data.js"
@@ -82,23 +81,15 @@ def export_models() -> dict:
 
 def main() -> None:
     cfg = SimulationConfig.from_yaml(ROOT / "configs" / "paper_5vs.yaml")
-    mobility = BusMobility.from_directory(
-        gps_dir=ROOT / cfg.gps_dir,
-        num_vehicles=cfg.num_vehicles,
-        max_points=cfg.gps_max_points,
-        fallback_distance=cfg.fallback_distance,
-        horizon_s=cfg.gps_horizon_s,
-    )
+    scenarios = {slot: VecEnv(cfg, root_dir=ROOT) for slot in SLOTS}
+    mobility = scenarios[SLOTS[0]].mobility
 
     slots = {}
-    for slot in SLOTS:
-        path = ROOT / cfg.task_dir / f"datatask{slot}.csv"
-        if not path.exists():
-            print(f"[skip] {path} not found")
-            continue
-        tasks = load_task_slot(path)
+    for slot, env in scenarios.items():
+        env.reset(slot_idx=slot, carry_queues=False)
+        tasks = env.current_batch.tolist() + env.remaining.tolist()
         slots[str(slot)] = [
-            [round(float(v), 9) for v in row] for row in tasks.tolist()
+            [round(float(v), 9) for v in row] for row in tasks
         ]
 
     payload = {
@@ -125,7 +116,7 @@ def main() -> None:
         },
         "traces": [round_trace(tr.tolist()) for tr in mobility.traces],
         "slots": slots,
-        "source": "data/tasks/data800 + data/gps (xe1..xe5), configs/paper_5vs.yaml",
+        "source": "configs/paper_5vs.yaml with local data or synthetic inputs",
     }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

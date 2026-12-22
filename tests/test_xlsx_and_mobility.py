@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def test_read_xlsx_and_load_trace():
     xe1 = ROOT / "data/gps/xe1.xlsx"
+    if not xe1.is_file():
+        pytest.skip("requires the local GPS dataset")
     rows = read_xlsx_rows(xe1, max_rows=5)
     assert len(rows) == 5
     assert rows[0][9] == "min"
