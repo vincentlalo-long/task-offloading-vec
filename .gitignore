@@ -15,5 +15,16 @@ __pycache__/
 /web/frontend/dist/
 /web/frontend/*.tsbuildinfo
 
+/DEVIATIONS.md
+/docs/dqn_family.html
+/references/
 /slides/
-/references/Project I Plan - *.pdf
+
+# Keep the trained models and summaries used by the web demos.
+/results/**
+!/results/**/
+!/results/aodai_multi/summary.json
+!/results/aodai_multi/seed*/q_net.pt
+!/results/dqn_multi/summary.json
+!/results/dqn_multi/seed*/q_net.pt
+!/results/d3qn_multi/seed42/q_net.pt
