@@ -1,0 +1,57 @@
+# Paper (IEEE IoTJ 2023) baseline config: 5 VS + BS + Cloud
+num_vehicles: 5
+include_cloud: true
+tasks_per_slot: 800
+train_slots: 120
+test_slots: 30
+
+# Compute & communication (paper Table I)
+f_local_ghz: 4.0
+f_vehicle_ghz: 2.0
+f_cloud_ghz: 4.0
+backhaul_mbps: 9.2
+bandwidth_mhz: 20.0
+tx_power_dbm: 46.0
+noise_dbm: -100.0
+interference_dbm: null
+path_loss_alpha: 4.0
+fallback_distance: 1.8
+
+# Units and model semantics
+distance_unit: km
+data_size_unit: MB
+reward_mode: negative_tolerance
+mobility_time_mode: completion
+queue_semantics: busy_until
+normalize_state: true
+carry_queues_across_slots: true
+
+# State normalization scales
+dist_norm: 2.5
+queue_norm: 5.0
+cpu_norm: 0.6
+size_norm: 2.0
+deadline_norm: 1.5
+
+# Data paths (relative to project root)
+gps_dir: data/gps
+task_dir: data/tasks/data800
+gps_max_points: 500
+gps_horizon_s: 4500.0
+
+# RL hyperparameters
+seed: 42
+gamma: 0.995
+lr: 0.001
+batch_size: 32
+buffer_capacity: 5000
+warmup_steps: 10
+train_interval_dqn: 8
+train_interval_aodai: 6
+target_update_tau: 0.01
+hard_update_every: null
+eps_start: 0.1
+eps_decay: 0.01
+eps_decay_slots: 9
+eps_min: 0.0
+expectation_update_krate: 0.9999

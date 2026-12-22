@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Họ thuật toán DQN — DQN, Double DQN, Dueling DQN, D3QN</title>
+<style>
+  :root{
+    --bg:#f7f8fb;
+    --paper:#ffffff;
+    --ink:#1f2937;
+    --muted:#5b6472;
+    --line:#e3e7ef;
+    --red:#b21e35;
+    --red-soft:#fdf2f4;
+    --blue:#1f5fa8;
+    --blue-soft:#eef5ff;
+    --green:#1f7a4d;
+    --green-soft:#eefaf3;
+    --amber:#9a6700;
+    --amber-soft:#fff8e6;
+    --code:#0f172a;
+    --code-ink:#e5e7eb;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    line-height:1.72;
+    font-size:16px;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:290px minmax(0,1fr);
+    gap:28px;
+    max-width:1400px;
+    margin:0 auto;
+    padding:28px 24px 80px;
+  }
+  aside{
+    position:sticky;
+    top:20px;
+    align-self:start;
+    max-height:calc(100vh - 40px);
+    overflow:auto;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 16px;
+    box-shadow:0 8px 24px rgba(15,23,42,.05);
+  }
+  aside h2{
+    font-size:.82rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 10px;
+  }
+  nav a{
+    display:block;
+    color:var(--ink);
+    text-decoration:none;
+    font-size:.92rem;
+    padding:6px 9px;
+    border-radius:8px;
+    border-left:3px solid transparent;
+  }
+  nav a:hover{background:var(--red-soft);color:var(--red)}
+  nav a.sub{padding-left:22px;font-size:.86rem;color:var(--muted)}
+  main{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:42px 48px 64px;
+    box-shadow:0 8px 30px rgba(15,23,42,.06);
+    min-width:0;
+  }
+  header.hero{
+    border-bottom:4px solid var(--red);
+    padding-bottom:22px;
+    margin-bottom:34px;
+  }
+  .kicker{
+    color:var(--red);
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    font-size:.78rem;
+  }
+  h1{
+    font-size:2.05rem;
+    line-height:1.22;
+    margin:.35rem 0 .5rem;
+    color:#111827;
+  }
+  .subtitle{color:var(--muted);font-size:1.02rem;margin:0}
+  h2{
+    font-size:1.55rem;
+    margin:2.4rem 0 .9rem;
+    padding-bottom:.45rem;
+    border-bottom:2px solid var(--line);
+    color:#111827;
+    scroll-margin-top:20px;
+  }
+  h3{
+    font-size:1.18rem;
+    margin:1.7rem 0 .6rem;
+    color:var(--red);
+    scroll-margin-top:20px;
+  }
+  h4{font-size:1.02rem;margin:1.2rem 0 .4rem;color:#111827}
+  p{margin:.65rem 0}
+  ul,ol{margin:.55rem 0 .8rem;padding-left:1.5rem}
+  li{margin:.28rem 0}
+  a{color:var(--blue)}
+  strong{color:#111827}
+  code{
+    font-family:"JetBrains Mono","Fira Code",Consolas,monospace;
+    font-size:.9em;
+    background:#f1f3f7;
+    border:1px solid var(--line);
+    padding:.08em .35em;
+    border-radius:5px;
+  }
+  pre{
+    background:var(--code);
+    color:var(--code-ink);
+    padding:18px 20px;
+    border-radius:10px;
+    overflow:auto;
+    line-height:1.55;
+    font-size:.88rem;
+    border:1px solid #1e293b;
+  }
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
+  .box{
+    border:1px solid var(--line);
+    border-left:4px solid var(--blue);
+    background:var(--blue-soft);
+    border-radius:8px;
+    padding:14px 18px;
+    margin:1rem 0;
+  }
+  .box.red{border-left-color:var(--red);background:var(--red-soft)}
+  .box.green{border-left-color:var(--green);background:var(--green-soft)}
+  .box.amber{border-left-color:var(--amber);background:var(--amber-soft)}
+  .box .title{font-weight:700;color:#111827;display:block;margin-bottom:.2rem}
+  .formula{
+    background:#fbfcfe;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:8px 16px;
+    margin:1rem 0;
+    overflow-x:auto;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:1rem 0 1.4rem;
+    font-size:.94rem;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:9px 11px;
+    vertical-align:top;
+    text-align:left;
+  }
+  thead th{background:#f1f4f9;color:#111827}
+  tbody tr:nth-child(even){background:#fafbfd}
+  .small{font-size:.9rem;color:var(--muted)}
+  .pill{
+    display:inline-block;
+    font-size:.78rem;
+    font-weight:700;
+    padding:.12rem .55rem;
+    border-radius:999px;
+    background:var(--red-soft);
+    color:var(--red);
+    border:1px solid #f3c8d0;
+    margin-right:.25rem;
+  }
+  .pill.blue{background:var(--blue-soft);color:var(--blue);border-color:#cfe2ff}
+  .pill.green{background:var(--green-soft);color:var(--green);border-color:#c8eeda}
+  .toc-top{display:none}
+  .math-error{
+    background:#fff3cd;border:1px solid #ffe08a;color:#664d03;
+    padding:10px 14px;border-radius:8px;margin:1rem 0;font-size:.9rem;
+  }
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr;padding:14px}
+    aside{position:static;max-height:none;order:-1}
+    main{padding:26px 20px 48px}
+    h1{font-size:1.65rem}
+    h2{font-size:1.35rem}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt}
+    .layout{display:block;max-width:none;padding:0}
+    aside{display:none}
+    main{border:none;box-shadow:none;padding:0}
+    pre{white-space:pre-wrap;word-break:break-word}
+    h2{page-break-after:avoid}
+    .formula,table,.box,pre{page-break-inside:avoid}
+  }
+</style>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)'], ['$', '$']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      tags: 'none'
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <h2>Mục lục</h2>
+  <nav>
+    <a href="#ky-hieu">0. Ký hiệu &amp; MDP</a>
+    <a href="#dqn">1. DQN</a>
+    <a class="sub" href="#dqn-y-tuong">1.1 Ý tưởng</a>
+    <a class="sub" href="#dqn-loss">1.2 Hàm mất mát</a>
+    <a class="sub" href="#dqn-target">1.3 Target network</a>
+    <a class="sub" href="#dqn-replay">1.4 Experience replay</a>
+    <a class="sub" href="#dqn-pseudo">1.5 Pseudocode</a>
+    <a class="sub" href="#dqn-van-de">1.6 Hạn chế</a>
+    <a href="#double">2. Double DQN</a>
+    <a class="sub" href="#double-over">2.1 Overestimation</a>
+    <a class="sub" href="#double-target">2.2 Target tách đôi</a>
+    <a class="sub" href="#double-pseudo">2.3 Pseudocode</a>
+    <a class="sub" href="#double-phan-tich">2.4 Phân tích</a>
+    <a href="#dueling">3. Dueling DQN</a>
+    <a class="sub" href="#dueling-phan-ra">3.1 Phân rã V/A</a>
+    <a class="sub" href="#dueling-nhan-dang">3.2 Vấn đề nhận dạng</a>
+    <a class="sub" href="#dueling-kien-truc">3.3 Kiến trúc</a>
+    <a class="sub" href="#dueling-pseudo">3.4 Pseudocode</a>
+    <a class="sub" href="#dueling-vi-sao">3.5 Vì sao hiệu quả</a>
+    <a href="#d3qn">4. D3QN</a>
+    <a class="sub" href="#d3qn-target">4.1 Target D3QN</a>
+    <a class="sub" href="#d3qn-pseudo">4.2 Pseudocode</a>
+    <a class="sub" href="#d3qn-luu-y">4.3 Lưu ý</a>
+    <a href="#so-sanh">5. So sánh 4 thuật toán</a>
+    <a href="#project">6. Ánh xạ vào Project I</a>
+    <a href="#vi-du">7. Ví dụ số</a>
+    <a href="#loi-thuong-gap">8. Lỗi thường gặp</a>
+    <a href="#tham-khao">9. Tài liệu tham khảo</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="kicker">Project I — Vehicular Edge-Cloud Computing</div>
+  <h1>Họ thuật toán DQN: DQN, Double DQN, Dueling DQN và D3QN</h1>
+  <p class="subtitle">Ghi chú siêu chi tiết về công thức, trực giác, pseudocode và cách ánh xạ vào bài toán offloading tác vụ nhạy độ trễ.</p>
+</header>
+
+<div class="box amber">
+  <span class="title">Cách đọc tài liệu</span>
+  Các công thức được render bằng MathJax. Nếu mở file không có Internet, công thức có thể không hiển thị; khi đó hãy mở bằng trình duyệt có kết nối mạng hoặc dùng bản PDF in từ trình duyệt. Các ký hiệu vector/matrix được in đậm hoặc có chỉ số; ký hiệu \(Q_\theta\) là mạng Q tham số \(\theta\).
+</div>
+
+<h2 id="ky-hieu">0. Ký hiệu, MDP và bài toán tối ưu</h2>
+
+<p>Ta xét một Markov Decision Process (MDP) hữu hạn hoặc liên tục có dạng</p>
+<div class="formula">
+\[
+\mathcal M=(\mathcal S,\mathcal A,P,R,\gamma),
+\]
+</div>
+<p>trong đó \(\mathcal S\) là không gian trạng thái, \(\mathcal A\) là không gian hành động, \(P(s'\mid s,a)\) là xác suất chuyển, \(R(s,a)\) là phần thưởng kỳ vọng và \(\gamma\in[0,1)\) là hệ số chiết khấu.</p>
+
+<p>Với một policy \(\pi:\mathcal S\to\Delta(\mathcal A)\), hàm giá trị hành động được định nghĩa là</p>
+<div class="formula">
+\[
+Q^\pi(s,a)=\mathbb E_\pi\!\left[\sum_{k=0}^{\infty}\gamma^k r_{t+k}\,\middle|\,s_t=s,\ a_t=a\right].
+\]
+</div>
+<p>Hàm Q tối ưu \(Q^*\) thỏa phương trình Bellman tối ưu:</p>
+<div class="formula">
+\[
+Q^*(s,a)=\mathbb E_{s'\sim P(\cdot\mid s,a)}\!\left[r(s,a)+\gamma\max_{a'\in\mathcal A}Q^*(s',a')\right].
+\]
+</div>
+<p>Mục tiêu của mọi thuật toán trong tài liệu này là xấp xỉ \(Q^*\) bằng một mạng nơ-ron \(Q_\theta(s,a)\) với tham số \(\theta\), rồi ra quyết định</p>
+<div class="formula">
+\[
+a^*=\arg\max_{a\in\mathcal A}Q_\theta(s,a).
+\]
+</div>
+
+<div class="box red">
+  <span class="title">Liên hệ với Project I</span>
+  Trong mô phỏng VEC, trạng thái là vector \(14\) chiều (với \(5\) xe bus), hành động là \(7\) lựa chọn (BS, 5 VS, Cloud), và phần thưởng là âm của tolerance:
+  \[
+  r_t=-\max\bigl(0,\,D(N_t)-d_t\bigr).
+  \]
+  Mỗi episode huấn luyện là một slot gồm \(800\) task; queue được mang sang slot kế tiếp.
+</div>
+
+<h2 id="dqn">1. DQN — Deep Q-Network</h2>
+
+<h3 id="dqn-y-tuong">1.1 Từ Q-learning bảng sang xấp xỉ hàm</h3>
+<p>Với không gian trạng thái nhỏ, Q-learning cập nhật bảng \(Q(s,a)\) theo công thức</p>
+<div class="formula">
+\[
+Q_{k+1}(s,a)=Q_k(s,a)+\alpha\Bigl[r+\gamma\max_{a'}Q_k(s',a')-Q_k(s,a)\Bigr].
+\]
+</div>
+<p>Khi số trạng thái lớn (hoặc liên tục), ta thay bảng bằng mạng nơ-ron \(Q_\theta(s,a)\). Sai số TD (temporal difference) tại mẫu \((s,a,r,s')\) là</p>
+<div class="formula">
+\[
+\delta=y-Q_\theta(s,a),
+\qquad
+y=r+\gamma(1-d)\max_{a'}Q_{\theta^-}(s',a'),
+\]
+</div>
+<p>trong đó \(d\in\{0,1\}\) là cờ terminal (done), và \(\theta^-\) là tham số của <em>target network</em> — một bản sao chậm của mạng online.</p>
+
+<h3 id="dqn-loss">1.2 Hàm mất mát và gradient</h3>
+<p>DQN tối thiểu hóa kỳ vọng của sai số bình phương (hoặc Huber) trên replay buffer \(\mathcal D\):</p>
+<div class="formula">
+\[
+L(\theta)=\mathbb E_{(s,a,r,s',d)\sim\mathcal D}\Bigl[\ell_\delta\bigl(y-Q_\theta(s,a)\bigr)\Bigr].
+\]
+</div>
+<p>Huber loss được định nghĩa</p>
+<div class="formula">
+\[
+\ell_\delta(x)=
+\begin{cases}
+\dfrac12x^2, & |x|\le\delta,\\[6pt]
+\delta\bigl(|x|-\dfrac12\delta\bigr), & |x|>\delta.
+\end{cases}
+\]
+</div>
+<p>Đạo hàm theo \(\theta\) (xem \(y\) là hằng số, không lan gradient qua target):</p>
+<div class="formula">
+\[
+\nabla_\theta L(\theta)
+=\mathbb E\Bigl[-\ell'_\delta\bigl(y-Q_\theta(s,a)\bigr)\,
+\nabla_\theta Q_\theta(s,a)\Bigr],
+\]
+</div>
+<p>với</p>
+<div class="formula">
+\[
+\ell'_\delta(x)=
+\begin{cases}
+x, & |x|\le\delta,\\
+\delta\,\operatorname{sign}(x), & |x|>\delta.
+\end{cases}
+\]
+</div>
+
+<div class="box">
+  <span class="title">Vì sao dùng Huber thay vì MSE?</span>
+  Huber ít bị chi phối bởi các TD error quá lớn (outlier) và ổn định hơn khi reward có scale lớn hoặc target chưa hội tụ. Trong Project I, cấu hình dùng <code>nn.HuberLoss()</code>.
+</div>
+
+<h3 id="dqn-target">1.3 Target network</h3>
+<p>Nếu dùng cùng mạng để vừa tính \(Q_\theta(s,a)\) vừa tính target \(y\), target sẽ thay đổi sau mỗi bước cập nhật, gây dao động và khó hội tụ. DQN dùng một mạng target riêng \(Q_{\theta^-}\) và cập nhật chậm:</p>
+<div class="formula">
+\[
+\theta^-\leftarrow\tau\,\theta+(1-\tau)\,\theta^-
+\quad\text{(soft update)},
+\]
+</div>
+<p>hoặc copy cứng mỗi \(C\) bước:</p>
+<div class="formula">
+\[
+\theta^-\leftarrow\theta
+\quad\text{khi }t\bmod C=0.
+\]
+</div>
+<p>Trong Project I, mặc định dùng soft update với \(\tau=0.01\); có hỗ trợ <code>hard_update_every</code> để chuyển sang hard update.</p>
+
+<h3 id="dqn-replay">1.4 Experience replay</h3>
+<p>Thay vì học trực tiếp từ chuỗi trải nghiệm tương quan mạnh, DQN lưu transition \((s,a,r,s',d)\) vào buffer \(\mathcal D\) và lấy mẫu ngẫu nhiên một minibatch. Điều này:</p>
+<ul>
+  <li>phá tương quan thời gian giữa các mẫu;</li>
+  <li>tăng hiệu quả sử dụng dữ liệu (một transition được học nhiều lần);</li>
+  <li>giảm hiện tượng quên (catastrophic forgetting) khi phân phối trạng thái thay đổi.</li>
+</ul>
+
+<h3 id="dqn-pseudo">1.5 Pseudocode DQN</h3>
+<pre><code>Khởi tạo replay buffer D, mạng online Q_theta, mạng target Q_theta_minus = Q_theta
+for each episode:
+    s = env.reset()
+    done = False
+    while not done:
+        # epsilon-greedy
+        if random() &lt; epsilon:
+            a = random action
+        else:
+            a = argmax_a Q_theta(s, a)
+
+        s_next, r, done, info = env.step(a)
+        D.add(s, a, r, s_next, done)
+
+        if len(D) &gt;= batch_size and step % train_interval == 0:
+            sample minibatch (s, a, r, s_next, d) ~ D
+            y = r + gamma * (1 - d) * max_a' Q_theta_minus(s_next, a')
+            loss = Huber(Q_theta(s, a), y)
+            update theta by gradient descent on loss
+            theta_minus = tau * theta + (1 - tau) * theta_minus
+
+        s = s_next
+        step += 1
+</code></pre>
+
+<h3 id="dqn-van-de">1.6 Hạn chế cốt lõi của DQN</h3>
+<ul>
+  <li><strong>Overestimation:</strong> toán tử \(\max\) trên Q xấp xỉ có xu hướng chọn nhiễu dương, làm Q bị thổi phồng. Đây là động lực của Double DQN.</li>
+  <li><strong>Khó học khi nhiều hành động giống nhau:</strong> mạng phải học riêng từng Q(s,a), trong khi phần giá trị trạng thái \(V(s)\) dùng chung. Đây là động lực của Dueling DQN.</li>
+  <li><strong>Chỉ hỗ trợ hành động rời rạc:</strong> với không gian hành động liên tục cần các phương pháp khác (DDPG, SAC, PPO…).</li>
+  <li><strong>Nhạy cảm với scale reward và chuẩn hóa trạng thái:</strong> reward quá lớn làm TD error lớn, dễ mất ổn định.</li>
+</ul>
+
+<h2 id="double">2. Double DQN</h2>
+
+<h3 id="double-over">2.1 Vấn đề overestimation</h3>
+<p>Với mọi biến ngẫu nhiên, ta có bất đẳng thức Jensen:</p>
+<div class="formula">
+\[
+\mathbb E\left[\max_{a}\hat Q(s,a)\right]\ge\max_{a}\mathbb E\bigl[\hat Q(s,a)\bigr].
+\]
+</div>
+<p>Nếu \(\hat Q(s,a)=Q^*(s,a)+\epsilon_a\) với nhiễu \(\epsilon_a\) độc lập, kỳ vọng của max sẽ lớn hơn max của kỳ vọng. Với mô hình nhiễu Gaussian iid, xấp xỉ cổ điển:</p>
+<div class="formula">
+\[
+\mathbb E\left[\max_a \hat Q(s,a)\right]\approx \max_a Q^*(s,a)+\sigma\sqrt{2\ln|\mathcal A|}.
+\]
+</div>
+<p>Vì DQN dùng chính mạng target để vừa <em>chọn</em> hành động vừa <em>đánh giá</em> hành động đó, sai số dương bị “double” qua toán tử max. Kết quả là Q-values bị lệch lên, policy có thể chọn hành động kém.</p>
+
+<h3 id="double-target">2.2 Tách chọn và đánh giá</h3>
+<p>Double DQN tách hai vai trò:</p>
+<ul>
+  <li>Mạng online \(Q_\theta\) <strong>chọn</strong> hành động tốt nhất ở trạng thái kế tiếp;</li>
+  <li>Mạng target \(Q_{\theta^-}\) <strong>đánh giá</strong> hành động đó.</li>
+</ul>
+<p>Cụ thể:</p>
+<div class="formula">
+\[
+a^*=\arg\max_{a'\in\mathcal A}Q_\theta(s',a'),
+\qquad
+y^{\text{Double}}=r+\gamma(1-d)\,Q_{\theta^-}(s',a^*).
+\]
+</div>
+<p>So sánh với DQN:</p>
+<div class="formula">
+\[
+y^{\text{DQN}}=r+\gamma(1-d)\max_{a'}Q_{\theta^-}(s',a').
+\]
+</div>
+<p>Điểm khác biệt duy nhất là \(a^*\) lấy từ mạng online thay vì mạng target. Điều này giảm khả năng chọn phải một hành động có Q bị thổi phồng do nhiễu của target.</p>
+
+<div class="box green">
+  <span class="title">Trực giác</span>
+  Nếu target network đang “ảo tưởng” rằng một hành động có Q rất cao, DQN sẽ dùng luôn giá trị cao đó. Double DQN chỉ dùng target để <em>chấm điểm</em> hành động do mạng online đề xuất; nếu online không chọn hành động đó, giá trị ảo không được đưa vào target.
+</div>
+
+<h3 id="double-pseudo">2.3 Pseudocode Double DQN</h3>
+<pre><code>sample minibatch (s, a, r, s_next, d) ~ D
+
+# DQN:
+y = r + gamma * (1 - d) * max_a' Q_theta_minus(s_next, a')
+
+# Double DQN:
+a_star = argmax_a' Q_theta(s_next, a')          # online chọn
+y      = r + gamma * (1 - d) * Q_theta_minus(s_next, a_star)  # target đánh giá
+
+loss = Huber(Q_theta(s, a), y)
+update theta
+update theta_minus (soft/hard)
+</code></pre>
+
+<h3 id="double-phan-tich">2.4 Phân tích và lưu ý</h3>
+<ul>
+  <li>Double DQN không thay đổi kiến trúc mạng, chỉ thay đổi cách tính target; chi phí tính toán gần như không đổi (thêm một lần forward mạng online trên \(s'\)).</li>
+  <li>Double DQN giảm overestimation nhưng không loại bỏ hoàn toàn; nếu mạng online cũng bị nhiễu mạnh, \(a^*\) vẫn có thể sai.</li>
+  <li>Trong Project I, cờ <code>double=True</code> bật target này; <code>ddqn</code> và <code>double_dqn</code> đều ánh xạ về cùng cấu hình.</li>
+  <li>Vì target dùng \(Q_{\theta^-}(s',a^*)\), cần đảm bảo không lan gradient qua target: dùng <code>torch.no_grad()</code> khi tính \(a^*\) và \(y\).</li>
+</ul>
+
+<h2 id="dueling">3. Dueling DQN</h2>
+
+<h3 id="dueling-phan-ra">3.1 Phân rã giá trị trạng thái và lợi thế</h3>
+<p>Với mọi policy \(\pi\), định nghĩa hàm giá trị trạng thái</p>
+<div class="formula">
+\[
+V^\pi(s)=\mathbb E_{a\sim\pi(\cdot\mid s)}\bigl[Q^\pi(s,a)\bigr],
+\]
+</div>
+<p>và hàm lợi thế (advantage)</p>
+<div class="formula">
+\[
+A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s).
+\]
+</div>
+<p>Do đó</p>
+<div class="formula">
+\[
+Q^\pi(s,a)=V^\pi(s)+A^\pi(s,a).
+\]
+</div>
+<p>Ý tưởng của Dueling DQN là để mạng học hai thành phần này bằng hai nhánh riêng, thay vì học trực tiếp \(Q(s,a)\) cho từng hành động.</p>
+
+<h3 id="dueling-nhan-dang">3.2 Vấn đề nhận dạng (identifiability)</h3>
+<p>Phân rã \(Q=V+A\) không duy nhất: với mọi hằng số \(c\),</p>
+<div class="formula">
+\[
+\bigl(V(s)+c\bigr)+\bigl(A(s,a)-c\bigr)=V(s)+A(s,a).
+\]
+</div>
+<p>Nếu không ràng buộc, mạng có thể học \(V\) và \(A\) lệch nhau tùy ý. Dueling DQN giải quyết bằng cách chuẩn hóa advantage:</p>
+<div class="formula">
+\[
+Q_\theta(s,a)=V_\eta(s)+A_\psi(s,a)-\frac{1}{|\mathcal A|}\sum_{a'\in\mathcal A}A_\psi(s,a').
+\]
+</div>
+<p>Khi đó trung bình advantage trên các hành động bằng \(0\), loại bỏ một bậc tự do. Một biến thể khác dùng max thay vì mean:</p>
+<div class="formula">
+\[
+Q_\theta(s,a)=V_\eta(s)+A_\psi(s,a)-\max_{a'}A_\psi(s,a').
+\]
+</div>
+<p>Project I dùng công thức trung bình (mean), phù hợp với mô tả trong bài báo gốc.</p>
+
+<h3 id="dueling-kien-truc">3.3 Kiến trúc mạng Dueling</h3>
+<p>Mạng gồm:</p>
+<ol>
+  <li><strong>Shared feature:</strong> \(h_\phi(s)\) — vài lớp fully-connected + ReLU dùng chung.</li>
+  <li><strong>Value stream:</strong> \(V_\eta(h_\phi(s))\in\mathbb R\) — một scalar.</li>
+  <li><strong>Advantage stream:</strong> \(A_\psi(h_\phi(s))\in\mathbb R^{|\mathcal A|}\) — một vector cùng chiều hành động.</li>
+  <li><strong>Aggregation:</strong> ghép lại theo công thức mean ở trên.</li>
+</ol>
+<div class="formula">
+\[
+h=f_\phi(s),\qquad
+V=v_\eta(h),\qquad
+A=a_\psi(h),
+\]
+\[
+Q_\theta(s,a)=V+A_a-\frac{1}{|\mathcal A|}\sum_{a'}A_{a'}.
+\]
+</div>
+<p>Trong Project I, shared feature là \(14\to128\to256\) với ReLU; value head \(256\to1\); advantage head \(256\to7\).</p>
+
+<h3 id="dueling-pseudo">3.4 Pseudocode Dueling DQN</h3>
+<pre><code># kiến trúc
+h = ReLU(Linear_1(s))          # shared
+h = ReLU(Linear_2(h))          # shared
+V = Linear_V(h)                # shape (batch, 1)
+A = Linear_A(h)                # shape (batch, |A|)
+Q = V + A - A.mean(dim=1, keepdim=True)
+
+# target (Dueling DQN dùng target chuẩn, chưa Double)
+y = r + gamma * (1 - d) * Q_theta_minus(s_next).max(dim=1).values
+loss = Huber(Q_theta(s).gather(1, a), y)
+update theta
+</code></pre>
+
+<h3 id="dueling-vi-sao">3.5 Vì sao Dueling hiệu quả?</h3>
+<ul>
+  <li><strong>Học V(s) hiệu quả hơn:</strong> nhiều hành động có Q gần giống nhau; phần chung \(V(s)\) được học từ mọi mẫu, không cần tách riêng từng hành động.</li>
+  <li><strong>Credit assignment tốt hơn:</strong> khi hành động không ảnh hưởng nhiều đến kết quả, advantage nhỏ; mạng tập trung học giá trị trạng thái.</li>
+  <li><strong>Ổn định khi nhiều hành động:</strong> với \(|\mathcal A|\) lớn, việc học \(V\) + \(A\) giảm số tham số hiệu dụng cần học cho mỗi hành động.</li>
+  <li><strong>Không làm chậm đáng kể:</strong> chỉ thêm hai head nhỏ; chi phí forward gần như tương đương DQN chuẩn.</li>
+</ul>
+
+<h2 id="d3qn">4. D3QN — Double Dueling DQN</h2>
+
+<p>D3QN là sự kết hợp của hai ý tưởng:</p>
+<ul>
+  <li><strong>Dueling architecture:</strong> \(Q_\theta(s,a)=V_\eta(s)+A_\psi(s,a)-\frac1{|\mathcal A|}\sum_{a'}A_\psi(s,a')\).</li>
+  <li><strong>Double target:</strong> online chọn hành động, target đánh giá.</li>
+</ul>
+
+<h3 id="d3qn-target">4.1 Công thức target D3QN</h3>
+<div class="formula">
+\[
+a^*=\arg\max_{a'\in\mathcal A}Q_\theta(s',a'),
+\]
+\[
+y^{\text{D3QN}}=r+\gamma(1-d)\,Q_{\theta^-}(s',a^*).
+\]
+</div>
+<p>Trong đó cả \(Q_\theta\) và \(Q_{\theta^-}\) đều là mạng Dueling (cùng kiến trúc, khác tham số). Nói cách khác, D3QN = Dueling DQN + Double DQN target.</p>
+
+<div class="box red">
+  <span class="title">Điểm quan trọng</span>
+  D3QN không phải một hàm mất mát mới. Nó chỉ thay đổi (1) kiến trúc mạng để tính Q theo V/A và (2) cách tính target để giảm overestimation. Mọi phần còn lại (replay buffer, epsilon-greedy, target update) giữ nguyên.
+</div>
+
+<h3 id="d3qn-pseudo">4.2 Pseudocode D3QN</h3>
+<pre><code># forward Dueling
+def Q_dueling(s, params):
+    h = shared(s)
+    V = value_head(h)
+    A = advantage_head(h)
+    return V + A - A.mean(dim=1, keepdim=True)
+
+# chọn hành động epsilon-greedy
+a = argmax_a Q_dueling(s, theta) nếu không explore
+
+# lưu transition
+D.add(s, a, r, s_next, done)
+
+# target D3QN
+with torch.no_grad():
+    a_star = argmax_a Q_dueling(s_next, theta)          # online chọn
+    q_next = Q_dueling(s_next, theta_minus)[a_star]     # target đánh giá
+    y = r + gamma * (1 - done) * q_next
+
+loss = Huber(Q_dueling(s, theta)[a], y)
+update theta
+update theta_minus
+</code></pre>
+
+<h3 id="d3qn-luu-y">4.3 Lưu ý khi cài đặt D3QN</h3>
+<ul>
+  <li>Phải dùng <strong>cùng kiến trúc</strong> cho online và target; nếu target là DQN thường còn online là Dueling thì không đúng.</li>
+  <li>Khi tính \(a^*\), dùng mạng online \(Q_\theta\) và <code>torch.no_grad()</code>; khi tính \(Q_{\theta^-}(s',a^*)\), dùng mạng target.</li>
+  <li>Không được lấy \(\arg\max\) từ target trong D3QN — làm vậy sẽ quay về DQN/Dueling thường và mất lợi ích Double.</li>
+  <li>Với Dueling, nhớ chuẩn hóa advantage (mean hoặc max) trước khi dùng Q cho cả chọn hành động và target.</li>
+</ul>
+
+<h2 id="so-sanh">5. So sánh 4 thuật toán</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tiêu chí</th>
+      <th>DQN</th>
+      <th>Double DQN</th>
+      <th>Dueling DQN</th>
+      <th>D3QN</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Kiến trúc</td>
+      <td>MLP \(s\to Q(s,\cdot)\)</td>
+      <td>MLP \(s\to Q(s,\cdot)\)</td>
+      <td>Shared + V head + A head</td>
+      <td>Shared + V head + A head</td>
+    </tr>
+    <tr>
+      <td>Chọn hành động trong target</td>
+      <td>\(\arg\max\) từ target</td>
+      <td>\(\arg\max\) từ online</td>
+      <td>\(\arg\max\) từ target</td>
+      <td>\(\arg\max\) từ online</td>
+    </tr>
+    <tr>
+      <td>Đánh giá hành động trong target</td>
+      <td>Target</td>
+      <td>Target</td>
+      <td>Target</td>
+      <td>Target</td>
+    </tr>
+    <tr>
+      <td>Giảm overestimation</td>
+      <td>Không</td>
+      <td>Có</td>
+      <td>Không trực tiếp</td>
+      <td>Có</td>
+    </tr>
+    <tr>
+      <td>Học \(V(s)\) / \(A(s,a)\)</td>
+      <td>Không tách</td>
+      <td>Không tách</td>
+      <td>Có</td>
+      <td>Có</td>
+    </tr>
+    <tr>
+      <td>Chi phí tính toán</td>
+      <td>Thấp</td>
+      <td>Cao hơn DQN một chút (thêm forward online)</td>
+      <td>Thấp</td>
+      <td>Cao hơn Dueling một chút</td>
+    </tr>
+    <tr>
+      <td>Cờ trong Project I</td>
+      <td><code>dqn</code></td>
+      <td><code>ddqn</code>, <code>double_dqn</code></td>
+      <td><code>dueling</code>, <code>dueling_dqn</code></td>
+      <td><code>d3qn</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="box">
+  <span class="title">Tóm tắt một dòng</span>
+  <span class="pill">DQN</span> target = \(r+\gamma\max_{a'}Q_{\theta^-}(s',a')\).
+  <span class="pill blue">Double</span> target = \(r+\gamma Q_{\theta^-}(s',\arg\max_{a'}Q_\theta(s',a'))\).
+  <span class="pill green">Dueling</span> \(Q=V+A-\overline A\).
+  <span class="pill">D3QN</span> Dueling + Double.
+</div>
+
+<h2 id="project">6. Ánh xạ vào Project I</h2>
+
+<h3>6.1 State, action, reward</h3>
+<table>
+  <thead><tr><th>Thành phần</th><th>Giá trị trong Project I</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>State \(s_t\)</td>
+      <td>Vector \(14\)-D: \([r_i,s_{in},d_i,Q(F_0),d(F_1),Q(F_1),\dots,d(F_5),Q(F_5)]\), chuẩn hóa bằng các scale cố định.</td>
+    </tr>
+    <tr>
+      <td>Action \(a_t\)</td>
+      <td>\(0\): BS, \(1\dots5\): xe bus \(F_1\dots F_5\), \(6\): Cloud. Tổng \(|\mathcal A|=7\).</td>
+    </tr>
+    <tr>
+      <td>Reward \(r_t\)</td>
+      <td>\(r_t=-\max(0,D(N_t)-d_t)\). Task đúng hạn nhận reward \(0\); task trễ nhận reward âm.</td>
+    </tr>
+    <tr>
+      <td>Terminal \(d_t\)</td>
+      <td>Kết thúc slot \(800\) task. Queue được mang sang slot kế tiếp nếu bật <code>carry_queues_across_slots</code>.</td>
+    </tr>
+    <tr>
+      <td>Transition</td>
+      <td>\((s_t,a_t,r_t,s_{t+1},d_t)\) lưu trong replay buffer; transition cuối slot không đưa \(s_{t+1}=0\) vào buffer.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>6.2 Siêu tham số hiện tại</h3>
+<table>
+  <thead><tr><th>Tham số</th><th>Giá trị</th><th>Ý nghĩa</th></tr></thead>
+  <tbody>
+    <tr><td>\(\gamma\)</td><td>0.995</td><td>Chiết khấu dài hạn; gần 1 vì episode dài 800 bước.</td></tr>
+    <tr><td>Learning rate</td><td>\(10^{-3}\)</td><td>Adam optimizer.</td></tr>
+    <tr><td>Batch size</td><td>32</td><td>Số mẫu mỗi lần cập nhật.</td></tr>
+    <tr><td>Replay capacity</td><td>5000</td><td>Số transition lưu tối đa.</td></tr>
+    <tr><td>Warmup</td><td>10 bước</td><td>Bắt đầu học sau khi có đủ mẫu.</td></tr>
+    <tr><td>Train interval</td><td>8 bước</td><td>Cứ 8 bước môi trường thì cập nhật một lần.</td></tr>
+    <tr><td>Target update</td><td>\(\tau=0.01\)</td><td>Soft update mỗi lần train.</td></tr>
+    <tr><td>Epsilon</td><td>0.1, giảm 0.01 mỗi 7200 bước, min 0</td><td>Khám phá giảm dần.</td></tr>
+    <tr><td>Huber \(\delta\)</td><td>1.0 (mặc định PyTorch)</td><td>Ổn định TD error lớn.</td></tr>
+  </tbody>
+</table>
+
+<h3>6.3 Mạng trong code</h3>
+<pre><code># DQN / Double DQN
+QNetwork(
+  Linear(state_dim, 128), ReLU(),
+  Linear(128, 256), ReLU(),
+  Linear(256, action_dim)
+)
+
+# Dueling DQN / D3QN
+DuelingQNetwork(
+  feature: Linear(state_dim, 128), ReLU(), Linear(128, 256), ReLU(),
+  value: Linear(256, 1),
+  advantage: Linear(256, action_dim)
+)
+Q = V + A - A.mean(dim=1, keepdim=True)
+</code></pre>
+
+<h3>6.4 Vòng lặp huấn luyện rút gọn</h3>
+<pre><code>for slot in train_slots:
+    s = env.reset()
+    done = False
+    while not done:
+        a = agent.select_action(s)              # epsilon-greedy
+        s_next, r, done, info = env.step(a)
+
+        if not done:                            # bỏ transition cuối slot
+            loss = agent.observe(s, a, r, s_next, done)
+
+        s = s_next
+</code></pre>
+
+<div class="box green">
+  <span class="title">Vì sao bỏ transition cuối slot?</span>
+  Nếu lưu \(s'=0\) cho terminal, target có thể bootstrap nhầm từ một trạng thái giả. Trong Project I, transition cuối slot không được đưa vào replay buffer; nhờ vậy không cần xử lý zero next-state.
+</div>
+
+<h2 id="vi-du">7. Ví dụ số</h2>
+
+<h3>7.1 Overestimation và Double DQN</h3>
+<p>Giả sử tại \(s'\) có hai hành động. Mạng online và target cho Q như sau:</p>
+<table>
+  <thead><tr><th>Hành động</th><th>\(Q_\theta(s',a)\) (online)</th><th>\(Q_{\theta^-}(s',a)\) (target)</th></tr></thead>
+  <tbody>
+    <tr><td>\(a=0\)</td><td>0.9</td><td>1.2</td></tr>
+    <tr><td>\(a=1\)</td><td>1.0</td><td>0.8</td></tr>
+  </tbody>
+</table>
+<p>Với \(r=0\), \(\gamma=0.9\):</p>
+<ul>
+  <li><strong>DQN:</strong> \(\max_{a'}Q_{\theta^-}(s',a')=1.2\), nên \(y=0.9\times1.2=1.08\).</li>
+  <li><strong>Double DQN:</strong> online chọn \(a^*=1\) (vì \(1.0>0.9\)); target đánh giá \(Q_{\theta^-}(s',1)=0.8\); \(y=0.9\times0.8=0.72\).</li>
+</ul>
+<p>DQN dùng giá trị 1.2 — vốn thuộc về hành động \(a=0\) mà online không chọn — nên target bị cao hơn. Double DQN tránh được điều này.</p>
+
+<h3>7.2 Dueling: phân rã V và A</h3>
+<p>Giả sử \(V(s)=2.0\) và \(A(s,\cdot)=[0.5,\,0.0,\,-0.5]\). Trung bình advantage là \(0\), nên</p>
+<div class="formula">
+\[
+Q(s,\cdot)=[2.5,\,2.0,\,1.5].
+\]
+</div>
+<p>Nếu không chuẩn hóa, mạng có thể học \(V=2.5\), \(A=[0.0,-0.5,-1.0]\) và cho cùng Q; việc chuẩn hóa giúp phân rã ổn định và dễ diễn giải.</p>
+
+<h3>7.3 D3QN</h3>
+<p>Vẫn dùng bảng Q ở mục 7.1 nhưng \(Q\) được tính từ \(V+A-\overline A\). Khi đó:</p>
+<ul>
+  <li>\(a^*=\arg\max_{a'}Q_\theta(s',a')\) lấy từ online Dueling;</li>
+  <li>\(y=r+\gamma Q_{\theta^-}(s',a^*)\) lấy từ target Dueling.</li>
+</ul>
+<p>Kết quả là target vừa giảm overestimation (nhờ Double) vừa được hưởng lợi từ cách học V/A (nhờ Dueling).</p>
+
+<h2 id="loi-thuong-gap">8. Lỗi thường gặp khi cài đặt</h2>
+
+<table>
+  <thead><tr><th>Lỗi</th><th>Hậu quả</th><th>Cách sửa</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Bootstrap trên terminal: dùng \(r+\gamma\max Q(s')\) dù \(d=1\)</td>
+      <td>Target bị lệch, Q học giá trị tương lai không tồn tại</td>
+      <td>Nhân target với \((1-d)\) hoặc bỏ transition terminal.</td>
+    </tr>
+    <tr>
+      <td>Không detach target</td>
+      <td>Gradient chảy vào target network, mất ổn định</td>
+      <td>Tính \(y\) trong <code>torch.no_grad()</code>.</td>
+    </tr>
+    <tr>
+      <td>Double DQN lấy \(\arg\max\) từ target</td>
+      <td>Quay về DQN thường, không giảm overestimation</td>
+      <td>Lấy \(a^*\) từ mạng online \(Q_\theta\).</td>
+    </tr>
+    <tr>
+      <td>Dueling không chuẩn hóa advantage</td>
+      <td>V và A trôi tự do, khó học</td>
+      <td>Trừ mean (hoặc max) của A.</td>
+    </tr>
+    <tr>
+      <td>Target và online khác kiến trúc</td>
+      <td>Không load được state dict hoặc target sai</td>
+      <td>Dùng cùng lớp mạng, chỉ khác tham số.</td>
+    </tr>
+    <tr>
+      <td>Reward scale quá lớn</td>
+      <td>TD error lớn, loss bùng nổ</td>
+      <td>Chuẩn hóa reward hoặc dùng Huber loss.</td>
+    </tr>
+    <tr>
+      <td>Không chuẩn hóa state</td>
+      <td>Mạng khó hội tụ do các chiều lệch scale</td>
+      <td>Chuẩn hóa bằng scale cố định hoặc running statistics.</td>
+    </tr>
+    <tr>
+      <td>Epsilon giảm quá nhanh</td>
+      <td>Mạng kẹt ở policy kém, thiếu khám phá</td>
+      <td>Giảm chậm hơn hoặc giữ \(\epsilon_{\min}>0\).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="tham-khao">9. Tài liệu tham khảo</h2>
+<ul>
+  <li>V. Mnih et al., “Human-level control through deep reinforcement learning,” <em>Nature</em>, 2015.</li>
+  <li>H. van Hasselt, A. Guez, D. Silver, “Deep Reinforcement Learning with Double Q-learning,” <em>AAAI</em>, 2016.</li>
+  <li>Z. Wang et al., “Dueling Network Architectures for Deep Reinforcement Learning,” <em>ICML</em>, 2016.</li>
+  <li>M. Hessel et al., “Rainbow: Combining Improvements in Deep Reinforcement Learning,” <em>AAAI</em>, 2018.</li>
+  <li>Ta Huu Binh et al., “Reinforcement Learning for Optimizing Delay-Sensitive Task Offloading in Vehicular Edge-Cloud Computing,” <em>IEEE IoTJ</em>, 2023.</li>
+</ul>
+
+<p class="small">Ghi chú này được tạo cho Project I (HUST, 2026.1). Các công thức phản ánh cách cài đặt trong <code>src/agents/dqn.py</code> và cấu hình <code>configs/paper_5vs.yaml</code>.</p>
+
+</main>
+</div>
+</body>
+</html>

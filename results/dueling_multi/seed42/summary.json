@@ -1,0 +1,25 @@
+{
+  "algo": "dueling",
+  "seed": 42,
+  "config_hash": "1661d357d1a3",
+  "train_slots": 120,
+  "test_slots": 30,
+  "test_num_tasks": 24000,
+  "test_mean_tolerance_ms": 64.76847861396715,
+  "test_p95_tolerance_ms": 301.3554719223847,
+  "test_max_tolerance_ms": 905.0847224653038,
+  "test_mean_delay_ms": 1085.8408477973305,
+  "test_drop_rate": 0.359125,
+  "test_mean_reward": -0.06476847861396715,
+  "offload_shares": [
+    0.2753,
+    0.1377,
+    0.1358,
+    0.1045,
+    0.1343,
+    0.04,
+    0.1725
+  ],
+  "train_time_s": 50.13,
+  "test_time_s": 4.15
+}

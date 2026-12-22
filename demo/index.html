@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VECC Step Simulator</title>
+<link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">VECC</span>
+    <h1>Step Simulator</h1>
+  </div>
+  <div class="controls">
+    <label>Slot
+      <select id="slot">
+        <option value="120">120 (test)</option>
+        <option value="121">121 (test)</option>
+        <option value="122">122 (test)</option>
+      </select>
+    </label>
+    <label>Chính sách
+      <select id="policy">
+        <option value="manual">Tự chọn đích</option>
+        <option value="sl">SL — trễ nhỏ nhất</option>
+        <option value="st">ST — tolerance nhỏ nhất</option>
+        <option value="random">Random</option>
+        <option value="dqn">DQN</option>
+        <option value="d3qn">D3QN</option>
+        <option value="aodai">AODAI</option>
+      </select>
+    </label>
+    <label class="btn ghost fileBtn">
+      Nạp model JSON
+      <input id="modelFile" type="file" accept=".json" style="display:none">
+    </label>
+    <label class="seed">Seed
+      <input id="seed" type="number" value="42" min="0" step="1">
+    </label>
+    <button id="stepBtn" class="btn primary">Bước ▸</button>
+    <button id="playBtn" class="btn">▶ Chạy</button>
+    <button id="resetBtn" class="btn ghost">↺ Reset</button>
+    <label class="speed">Tốc độ
+      <select id="speed">
+        <option value="900">chậm</option>
+        <option value="420" selected>vừa</option>
+        <option value="140">nhanh</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ================= LEFT ================= -->
+  <section class="panel taskPanel">
+    <div class="panelHead">
+      <h2>Task hiện tại</h2>
+      <span id="stepBadge" class="badge">#1 / 800</span>
+    </div>
+    <div id="taskBody" class="taskBody"></div>
+
+    <div class="progress"><div id="progressFill"></div></div>
+
+    <div class="receipt">
+      <div class="receiptHead">
+        <span>Bước vừa qua</span>
+        <span id="receiptState" class="tag">—</span>
+      </div>
+      <div id="receiptBody" class="receiptBody muted">Chưa có dữ liệu.</div>
+    </div>
+  </section>
+
+  <!-- ================= CENTER ================= -->
+  <section class="panel centerPanel">
+    <div class="panelHead">
+      <h2>Sơ đồ &amp; quyết định offloading</h2>
+      <span class="legend"><span><i class="dot ap"></i>AP</span><span><i class="dot bus"></i>Xe bus</span><span><i class="dot chosen"></i>Đã chọn</span></span>
+    </div>
+
+    <div class="roadWrap">
+      <div class="roadLabels">
+        <span style="left:7%">0 km</span>
+        <span style="left:41.4%">1 km</span>
+        <span style="left:75.8%">2 km</span>
+        <span style="left:93%">2.5 km</span>
+      </div>
+      <div class="road">
+        <div class="roadGrid">
+          <i style="left:7%"></i>
+          <i style="left:41.4%"></i>
+          <i style="left:75.8%"></i>
+          <i style="left:93%"></i>
+        </div>
+        <div class="roadLine"></div>
+        <div class="tower">
+          <div class="towerIcon">AP</div>
+          <div class="towerBase"></div>
+        </div>
+        <div id="buses"></div>
+      </div>
+    </div>
+
+    <div class="candHead">
+      <h3>7 đích khả dụng <span class="unit">(ms)</span></h3>
+      <span id="statusPill" class="statusPill" hidden></span>
+    </div>
+    <div class="tableWrap">
+      <table class="candTable">
+        <thead>
+          <tr>
+            <th>Đích</th>
+            <th>D<sub>b2s</sub></th>
+            <th>D<sub>w</sub></th>
+            <th>D<sub>e</sub></th>
+            <th>D<sub>s2b</sub></th>
+            <th>D tổng</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="candBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT ================= -->
+  <section class="rightCol">
+    <div class="panel kpiPanel">
+      <div class="panelHead"><h2>Luỹ kế slot</h2></div>
+      <div class="kpis">
+        <div class="kpi"><span>Đã xử lý</span><strong id="kpiTasks">0</strong></div>
+        <div class="kpi"><span>Mean tolerance</span><strong id="kpiMean">0.0 ms</strong></div>
+        <div class="kpi"><span>Drop rate</span><strong id="kpiDrop">0%</strong></div>
+        <div class="kpi"><span>p95 tolerance</span><strong id="kpiP95">0.0 ms</strong></div>
+      </div>
+      <div class="shareTitle">Tỉ lệ chọn đích</div>
+      <div class="shareBar" id="shareBar"></div>
+      <div class="shareLegend" id="shareLegend"></div>
+    </div>
+
+    <div class="panel queuePanel">
+      <div class="panelHead">
+        <h2>Queue server</h2>
+        <span class="small mono" id="clock">t = 0.00 s</span>
+      </div>
+      <div id="queues" class="queues"></div>
+    </div>
+  </section>
+</main>
+
+<section class="logSection">
+  <div class="panelHead">
+    <h2>Nhật ký step</h2>
+  </div>
+  <div class="logWrap">
+    <table class="logTable">
+      <thead>
+        <tr>
+          <th>#</th><th>t (s)</th><th>Task (r / d)</th><th>Đích</th>
+          <th>D<sub>b2s</sub></th><th>D<sub>w</sub></th><th>D<sub>e</sub></th><th>D<sub>s2b</sub></th>
+          <th>D</th><th>Trễ hạn</th><th>KQ</th>
+        </tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<script src="data.js?v=3"></script>
+<script src="models.js?v=1"></script>
+<script src="engine.js?v=3"></script>
+<script src="app.js?v=4"></script>
+</body>
+</html>

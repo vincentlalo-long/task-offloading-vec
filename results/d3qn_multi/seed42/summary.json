@@ -1,0 +1,25 @@
+{
+  "algo": "d3qn",
+  "seed": 42,
+  "config_hash": "c9ad5d2e842f",
+  "train_slots": 120,
+  "test_slots": 30,
+  "test_num_tasks": 24000,
+  "test_mean_tolerance_ms": 32.36214399245467,
+  "test_p95_tolerance_ms": 204.69937365416695,
+  "test_max_tolerance_ms": 575.5903208978517,
+  "test_mean_delay_ms": 851.362981226705,
+  "test_drop_rate": 0.23091666666666666,
+  "test_mean_reward": -0.03236214399245467,
+  "offload_shares": [
+    0.2695,
+    0.1369,
+    0.0948,
+    0.1222,
+    0.0955,
+    0.1339,
+    0.1472
+  ],
+  "train_time_s": 71.755,
+  "test_time_s": 8.766
+}

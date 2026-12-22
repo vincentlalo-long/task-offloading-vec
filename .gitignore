@@ -1,0 +1,19 @@
+/.git-local/
+/.agents/
+/.aws/
+/.codex/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+
+/web/frontend/node_modules/
+/web/frontend/dist/
+/web/frontend/*.tsbuildinfo
+
+/slides/
+/references/Project I Plan - *.pdf
