@@ -1,5 +1,7 @@
 # Project I — Reproducing Delay-Sensitive Task Offloading in VEC (IEEE IoTJ 2023)
 
+Project I in HUST - 2026.1
+
 Dựng lại môi trường mô phỏng Vehicular Edge-Cloud Computing (3 tầng: BS – Vehicular Servers – Cloud) và các thuật toán tối ưu offloading theo bài báo *Reinforcement Learning for Optimizing Delay-Sensitive Task Offloading in Vehicular Edge-Cloud Computing* (Ta Huu Binh et al., IEEE IoTJ 2023).
 
 ## Trạng thái tiến độ (Kế hoạch 6 tuần)
