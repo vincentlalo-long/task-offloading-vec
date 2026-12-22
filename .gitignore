@@ -24,11 +24,8 @@ __pycache__/
 /references/
 /slides/
 
-# Keep the trained models and summaries used by the web demos.
+# Publish only the aggregate experiment summaries.
 /results/**
 !/results/**/
 !/results/aodai_multi/summary.json
-!/results/aodai_multi/seed*/q_net.pt
 !/results/dqn_multi/summary.json
-!/results/dqn_multi/seed*/q_net.pt
-!/results/d3qn_multi/seed42/q_net.pt

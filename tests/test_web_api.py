@@ -1,9 +1,21 @@
+import pytest
 from fastapi.testclient import TestClient
 
-from web.backend.server import app
+from src.agents import AODAIAgent
+from src.vec import SimulationConfig
+from web.backend import server
 
 
-client = TestClient(app)
+client = TestClient(server.app)
+
+
+@pytest.fixture
+def aodai_checkpoint(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    cfg = SimulationConfig.from_yaml(server.DEFAULT_CONFIG_PATH)
+    checkpoint = tmp_path / "results" / "aodai_multi" / "seed42" / "q_net.pt"
+    checkpoint.parent.mkdir(parents=True)
+    AODAIAgent(cfg.state_dim, cfg.action_dim, seed=42, device="cpu").save(checkpoint)
 
 
 def test_meta_lists_five_algorithms_and_checkpoints():
@@ -16,7 +28,7 @@ def test_meta_lists_five_algorithms_and_checkpoints():
     assert "aodai" in data["checkpoints"]
 
 
-def test_aodai_session_step_and_policy_switch():
+def test_aodai_session_step_and_policy_switch(aodai_checkpoint):
     resp = client.post(
         "/api/session",
         json={
@@ -55,7 +67,7 @@ def test_aodai_session_step_and_policy_switch():
     assert snap3["candidates"][0]["q_value"] is None
 
 
-def test_scenario_override_no_cloud_and_three_vehicles():
+def test_scenario_override_no_cloud_and_three_vehicles(aodai_checkpoint):
     resp = client.post(
         "/api/session",
         json={

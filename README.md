@@ -16,6 +16,8 @@ npm ci --prefix web/frontend
 
 Open http://127.0.0.1:8000. The simulator uses synthetic traces and tasks when the local dataset is missing. To use your own dataset, place GPS traces in `data/gps/` and task CSVs in `data/tasks/data800/`.
 
+To use trained DQN or AODAI policies in the web simulator, place local checkpoints under `results/<policy>_multi/seed42/q_net.pt`.
+
 For the standalone demo, run `python scripts/export_demo_data.py` and open `demo/index.html` locally.
 
 ## Checks
