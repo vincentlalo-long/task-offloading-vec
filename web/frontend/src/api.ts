@@ -1,4 +1,10 @@
-import type { MetaResponse, PolicyName, SimSnapshot } from "./types";
+import type {
+  CompareSnapshot,
+  MetaResponse,
+  PolicyName,
+  ScenarioParams,
+  SimSnapshot,
+} from "./types";
 
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -22,15 +28,12 @@ export function fetchMeta(): Promise<MetaResponse> {
   return reqJson<MetaResponse>("/api/meta");
 }
 
-export function createSession(params: {
-  slot: number;
-  policy: PolicyName;
-  seed: number;
-  num_vehicles: number;
-  backhaul_mbps: number;
-  include_cloud: boolean;
-  model_seed?: number | null;
-}): Promise<SimSnapshot> {
+export function createSession(
+  params: ScenarioParams & {
+    policy: PolicyName;
+    model_seed?: number | null;
+  }
+): Promise<SimSnapshot> {
   return reqJson<SimSnapshot>("/api/session", {
     method: "POST",
     body: JSON.stringify(params),
@@ -44,15 +47,42 @@ export function updatePolicy(
 ): Promise<SimSnapshot> {
   return reqJson<SimSnapshot>(`/api/session/${sessionId}/policy`, {
     method: "PATCH",
-    body: JSON.stringify({ policy, model_seed: modelSeed ?? null }),
+    body: JSON.stringify({
+      policy,
+      model_seed: modelSeed ?? null,
+    }),
   });
 }
 
 export function stepSession(
   sessionId: string,
-  opts: { action?: number; count?: number } = {}
+  opts: { action?: number; count?: number; run_all?: boolean } = {}
 ): Promise<SimSnapshot> {
   return reqJson<SimSnapshot>(`/api/session/${sessionId}/step`, {
+    method: "POST",
+    body: JSON.stringify(opts),
+  });
+}
+
+export function createCompare(
+  params: ScenarioParams & {
+    left_policy: PolicyName;
+    left_model_seed?: number | null;
+    right_policy: PolicyName;
+    right_model_seed?: number | null;
+  }
+): Promise<CompareSnapshot> {
+  return reqJson<CompareSnapshot>("/api/compare", {
+    method: "POST",
+    body: JSON.stringify(params),
+  });
+}
+
+export function stepCompare(
+  compareId: string,
+  opts: { count?: number; run_all?: boolean } = {}
+): Promise<CompareSnapshot> {
+  return reqJson<CompareSnapshot>(`/api/compare/${compareId}/step`, {
     method: "POST",
     body: JSON.stringify(opts),
   });

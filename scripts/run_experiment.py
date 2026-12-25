@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from src.agents import AODAIAgent, DQNAgent, RandomAgent, ShortestLatencyAgent, ShortestToleranceAgent
 from src.vec import SimulationConfig, VecEnv, summarize_records
 
-DQN_ALGOS = {"dqn", "ddqn", "double_dqn", "dueling", "dueling_dqn", "d3qn", "aodai"}
+DQN_ALGOS = {"dqn", "d3qn", "aodai"}
 
 
 def build_agent(algo: str, env: VecEnv, cfg: SimulationConfig, seed: int):
@@ -61,16 +61,19 @@ def build_agent(algo: str, env: VecEnv, cfg: SimulationConfig, seed: int):
             eps_decay_interval=cfg.tasks_per_slot * cfg.eps_decay_slots,
             eps_min=cfg.eps_min,
             seed=seed,
-            double=name in {"ddqn", "double_dqn", "d3qn"},
-            dueling=name in {"dueling", "dueling_dqn", "d3qn"},
+            double=(name == "d3qn"),
+            dueling=(name == "d3qn"),
         )
     raise ValueError(
-        f"Unsupported algo '{algo}'. Available: random, sl, st, dqn, ddqn, dueling, d3qn, aodai"
+        f"Unsupported algo '{algo}'. Available: random, sl, st, dqn, d3qn, aodai"
     )
 
 
 def run_slot(
-    env: VecEnv, agent, train: bool, carry_queues: bool | None = None
+    env: VecEnv,
+    agent,
+    train: bool,
+    carry_queues: bool | None = None,
 ) -> tuple[dict, list[dict]]:
     obs = env.reset(carry_queues=carry_queues)
     done = False
@@ -99,7 +102,7 @@ def run_slot(
         "mean_loss": float(np.mean(losses)) if losses else 0.0,
         "offload_shares": json.dumps([round(x, 4) for x in m.offload_shares]),
     }
-    return row, list(env._records)
+    return row, list(env.records)
 
 
 def run_seed(
@@ -201,24 +204,45 @@ def main() -> None:
     parser.add_argument(
         "--algo",
         required=True,
-        choices=["random", "sl", "st", "dqn", "ddqn", "dueling", "d3qn", "aodai"],
+        choices=["random", "sl", "st", "dqn", "d3qn", "aodai"],
     )
     parser.add_argument("--config", default="configs/paper_5vs.yaml")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--seeds", type=int, nargs="+", default=None)
     parser.add_argument("--out-dir", default=None)
+    parser.add_argument("--num-vehicles", type=int, default=None)
+    parser.add_argument("--no-cloud", action="store_true")
+    parser.add_argument("--no-bs", action="store_true")
     parser.add_argument("--backhaul-mbps", type=float, default=None)
+    parser.add_argument("--interference-dbm", type=float, default=None)
+    parser.add_argument("--vehicle-capacities", type=float, nargs="+", default=None)
+    parser.add_argument("--gps-horizon-s", type=float, default=None)
     parser.add_argument("--train-slots", type=int, default=None)
     parser.add_argument("--test-slots", type=int, default=None)
     args = parser.parse_args()
 
     cfg = SimulationConfig.from_yaml(ROOT / args.config)
+    overrides = asdict(cfg)
+    if args.num_vehicles is not None:
+        overrides["num_vehicles"] = args.num_vehicles
+        overrides["vehicle_capacities"] = []
+    if args.no_cloud:
+        overrides["include_cloud"] = False
+    if args.no_bs:
+        overrides["include_bs"] = False
     if args.backhaul_mbps is not None:
-        cfg.backhaul_mbps = args.backhaul_mbps
+        overrides["backhaul_mbps"] = args.backhaul_mbps
+    if args.interference_dbm is not None:
+        overrides["interference_dbm"] = args.interference_dbm
+    if args.vehicle_capacities is not None:
+        overrides["vehicle_capacities"] = list(args.vehicle_capacities)
+    if args.gps_horizon_s is not None:
+        overrides["gps_horizon_s"] = args.gps_horizon_s
     if args.train_slots is not None:
-        cfg.train_slots = args.train_slots
+        overrides["train_slots"] = args.train_slots
     if args.test_slots is not None:
-        cfg.test_slots = args.test_slots
+        overrides["test_slots"] = args.test_slots
+    cfg = SimulationConfig(**overrides)
     seeds = args.seeds if args.seeds else [cfg.seed if args.seed is None else args.seed]
     if args.out_dir:
         out_dir = Path(args.out_dir)
@@ -234,7 +258,13 @@ def main() -> None:
         seed_dir = out_dir / f"seed{seed}"
         seed_dir.mkdir(parents=True, exist_ok=True)
         ckpt_path = (seed_dir / "q_net.pt") if args.algo.lower() in DQN_ALGOS else None
-        rows, _, summary = run_seed(args.algo, cfg, seed, ROOT, checkpoint_path=ckpt_path)
+        rows, _, summary = run_seed(
+            args.algo,
+            cfg,
+            seed,
+            ROOT,
+            checkpoint_path=ckpt_path,
+        )
         write_rows(seed_dir / "slot_metrics.csv", rows)
         with open(seed_dir / "summary.json", "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2)

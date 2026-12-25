@@ -6,6 +6,7 @@ import yaml
 @dataclass
 class SimulationConfig:
     # System topology
+    include_bs: bool = True
     num_vehicles: int = 5
     include_cloud: bool = True
     tasks_per_slot: int = 800
@@ -31,7 +32,7 @@ class SimulationConfig:
     # Model semantics
     reward_mode: str = "negative_tolerance"  # negative_tolerance | tolerance
     mobility_time_mode: str = "completion"   # completion (Q_new + t) | code (Q_old + t)
-    queue_semantics: str = "cpu_backlog"     # cpu_backlog (paper) | busy_until
+    queue_semantics: str = "busy_until"      # busy_until | cpu_backlog
     normalize_state: bool = True
     carry_queues_across_slots: bool = True
 
@@ -46,7 +47,7 @@ class SimulationConfig:
     gps_dir: str = "data/gps"
     task_dir: str = "data/tasks/data800"
     gps_max_points: int = 500
-    gps_horizon_s: float = 4500.0
+    gps_horizon_s: float | None = None
 
     # RL hyperparameters
     seed: int = 42
@@ -67,13 +68,27 @@ class SimulationConfig:
     vehicle_capacities: list[float] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        if self.num_vehicles < 0:
+            raise ValueError(f"num_vehicles must be >= 0, got {self.num_vehicles}")
+        if self.f_local_ghz <= 0 or self.f_vehicle_ghz <= 0 or self.f_cloud_ghz <= 0:
+            raise ValueError("CPU frequencies must be strictly positive")
+        if self.backhaul_mbps <= 0:
+            raise ValueError(f"backhaul_mbps must be > 0, got {self.backhaul_mbps}")
+
         if not self.vehicle_capacities:
-            self.vehicle_capacities = [self.f_vehicle_ghz] * self.num_vehicles
+            self.vehicle_capacities = [float(self.f_vehicle_ghz)] * self.num_vehicles
+        else:
+            self.vehicle_capacities = [float(x) for x in self.vehicle_capacities]
         if len(self.vehicle_capacities) != self.num_vehicles:
             raise ValueError(
                 f"vehicle_capacities has {len(self.vehicle_capacities)} entries, "
                 f"expected {self.num_vehicles}"
             )
+        if any(cap <= 0 for cap in self.vehicle_capacities):
+            raise ValueError("All vehicle_capacities entries must be > 0")
+        if self.action_dim < 1:
+            raise ValueError("At least one server tier (BS, vehicles, or Cloud) must be enabled")
+
         valid = {
             "reward_mode": {"negative_tolerance", "tolerance"},
             "mobility_time_mode": {"completion", "code"},
@@ -88,11 +103,24 @@ class SimulationConfig:
 
     @property
     def num_edge_servers(self) -> int:
-        return self.num_vehicles + 1
+        return (1 if self.include_bs else 0) + self.num_vehicles
+
+    @property
+    def bs_action(self) -> int | None:
+        return 0 if self.include_bs else None
+
+    @property
+    def vehicle_action_offset(self) -> int:
+        return 1 if self.include_bs else 0
+
+    def vehicle_action(self, vehicle_idx: int) -> int:
+        if not (0 <= vehicle_idx < self.num_vehicles):
+            raise ValueError(f"vehicle_idx={vehicle_idx} out of range [0, {self.num_vehicles})")
+        return self.vehicle_action_offset + vehicle_idx
 
     @property
     def state_dim(self) -> int:
-        return 2 * self.num_edge_servers + 2
+        return 3 + (1 if self.include_bs else 0) + 2 * self.num_vehicles
 
     @property
     def action_dim(self) -> int:
@@ -101,6 +129,18 @@ class SimulationConfig:
     @property
     def cloud_action(self) -> int | None:
         return self.num_edge_servers if self.include_cloud else None
+
+    def describe_action(self, action: int) -> tuple[str, str, int | None]:
+        """Return (label, tier, vehicle_idx) for an action index."""
+        if self.include_bs and action == 0:
+            return "BS (F0)", "bs", None
+        v_start = self.vehicle_action_offset
+        if v_start <= action < v_start + self.num_vehicles:
+            v = action - v_start
+            return f"F{v + 1}", "vehicle", v
+        if self.include_cloud and action == self.cloud_action:
+            return "Cloud", "cloud", None
+        raise ValueError(f"Invalid action {action} for action_dim={self.action_dim}")
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "SimulationConfig":

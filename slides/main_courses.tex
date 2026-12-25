@@ -1,0 +1,676 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{vietnam}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,colortbl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing}
+
+% HUST Brand Colors
+\definecolor{HustRed}{RGB}{192,32,52}
+\definecolor{HustDarkRed}{RGB}{176,12,28}
+\definecolor{HustGold}{RGB}{229,156,10}
+\definecolor{HustText}{RGB}{32,40,51}
+\definecolor{HustMuted}{RGB}{102,102,102}
+\definecolor{HustRowGray}{RGB}{243,243,243}
+\definecolor{HustGreen}{RGB}{31,122,77}
+\definecolor{HustTint}{RGB}{253,244,245}
+
+% Beamer Theme Configuration
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\textcolor{HustRed}{\textbullet}}
+\setbeamercolor{normal text}{fg=HustText}
+\setbeamercolor{itemize item}{fg=HustRed}
+\setbeamercolor{frametitle}{fg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+
+% Page geometry (16cm x 9cm)
+\setbeamersize{text margin left=0.65cm,text margin right=0.65cm}
+
+% Background for standard content slides
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{assets/image1.png}%
+}
+
+% Header placed inside the 0.84cm red HUST bar
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=west,text=white,font=\Large\bfseries]
+      at ([xshift=0.65cm,yshift=-0.42cm]current page.north west) {\insertframetitle};
+  \end{tikzpicture}%
+  \vspace*{0.90cm}%
+}
+
+% Footer with page number at bottom-right matching template
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=east,text=HustDarkRed,font=\small\bfseries]
+      at ([xshift=-0.55cm,yshift=0.40cm]current page.south east) {\insertframenumber};
+  \end{tikzpicture}%
+  \vspace*{0.55cm}%
+}
+
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}m{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\extrarowheight}{1.5pt}
+
+\begin{document}
+
+% =====================================================================
+% SLIDE 1: TRANG BÌA
+% =====================================================================
+{
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{assets/image2.png}%
+}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0pt]
+      at ([xshift=0.55cm,yshift=-0.42cm]current page.north west)
+      {\includegraphics[width=4.3cm]{assets/image3.png}};
+    \node[anchor=east,text=HustDarkRed,font=\small\bfseries]
+      at ([xshift=-0.55cm,yshift=0.40cm]current page.south east) {\insertframenumber};
+  \end{tikzpicture}
+
+  \vspace*{1.32cm}
+  \begin{minipage}{11.8cm}
+    \raggedright
+    {\fontsize{13.5}{17.5}\selectfont\bfseries\color{HustDarkRed}
+      TỐI ƯU HÓA PHÂN BỔ TÁC VỤ\\
+      TRONG MÔI TRƯỜNG ĐIỆN TOÁN BIÊN XE CỘ,\\
+      ĐIỆN TOÁN ĐÁM MÂY\par}
+
+    \vspace{0.34cm}
+    {\fontsize{9.5}{13.5}\selectfont\bfseries\color{HustText}
+      Nguyễn Đăng Long (MSSV: 202400057)\\
+      GVHD: PGS.TS Lê Thanh Hương\\
+      {\fontsize{8.8}{12}\selectfont Bài báo gốc: T. H. Binh \textit{et al.}, IEEE IoTJ, 2023, DOI: \texttt{10.1109/JIOT.2023.3292591}}\\
+      Hà Nội, tháng 12 năm 2026\par}
+  \end{minipage}
+\end{frame}
+}
+
+% =====================================================================
+% SLIDE 2: MỤC TIÊU PROJECT I
+% =====================================================================
+\begin{frame}{Mục tiêu Project I}
+  \vspace*{0.06cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.53\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Định hướng đề tài}\\[0.04cm]
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.06cm}
+        \item \textbf{Tái lập môi trường 3 tầng:} xây dựng hệ thống mô phỏng điện toán biên xe cộ -- đám mây (trạm gốc -- xe buýt -- đám mây) dựa trên bài báo IEEE IoTJ 2023.
+        \item \textbf{Nền tảng thử nghiệm thuật toán:} thiết kế kiến trúc mở để tích hợp và so sánh các chính sách phân bổ tác vụ (tham lam và học tăng cường) trong điều kiện tài nguyên biên hữu hạn.
+      \end{itemize}}
+
+      \vspace{0.10cm}
+      {\normalsize\bfseries\color{HustDarkRed} Yêu cầu kỹ thuật}\\[0.04cm]
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.06cm}
+        \item \textbf{Mô hình vật lý chính xác:} phản ánh đúng kênh truyền không dây Shannon, quỹ đạo GPS xe buýt và hàng đợi FIFO tại từng máy chủ.
+        \item \textbf{Thiết lập tái lập được:} quản lý tham số tập trung qua YAML, tách bạch pha huấn luyện và đánh giá.
+        \item \textbf{Trực quan hóa pha đánh giá:} xây dựng giao diện web mô phỏng từng bước và so sánh song song khớp với nhân mô phỏng gốc.
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \vspace{0.04cm}
+      \begin{tikzpicture}
+        \node[draw=HustRed!35,fill=HustTint,rounded corners=4pt,inner sep=7pt,
+              font=\scriptsize,text width=5.75cm,align=left] {%
+          {\footnotesize\bfseries\color{HustDarkRed} Phạm vi đã hoàn thiện}\\[-1pt]
+          \setlength{\leftmargini}{1.1em}
+          \begin{itemize}\setlength{\itemsep}{0.08cm}
+            \item \textbf{Nhân mô phỏng 3 tầng:} hoàn chỉnh kênh truyền, nội suy GPS 2D liên tục, hàng đợi FIFO, quy trình MDP nhân quả và bật/tắt linh hoạt các tầng BS--VS--Cloud.
+            \item \textbf{Dữ liệu \& thiết lập:} chuẩn hóa dữ liệu GPS ($500$ mốc/xe), $200$ đợt tác vụ và quản lý tham số tập trung qua \texttt{SimulationConfig}.
+            \item \textbf{6 thuật toán \& Web UI 3 tầng:} cài đặt \texttt{Random}, \texttt{SL}, \texttt{ST} cùng 3 thuật toán DQN (\texttt{DQN}, \texttt{D3QN}, \texttt{AODAI}); dựng React/TS + FastAPI hỗ trợ so sánh song song, biểu đồ trực tiếp và bản đồ 2D.
+          \end{itemize}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 3: KIẾN TRÚC HỆ THỐNG 3 TẦNG VÀ BÀI TOÁN ĐẶT RA
+% =====================================================================
+\begin{frame}{Mô hình hệ thống 3 tầng và bài toán đặt ra}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.41\textwidth}
+      \centering
+      \includegraphics[height=4.90cm]{assets/fig1_system_model.png}\\[2pt]
+      {\tiny\color{HustMuted} Hình 1: Kiến trúc 3 tầng (T. H. Binh \textit{et al.}, IEEE IoTJ 2023).}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Ba tầng xử lý trong đô thị}\\[0.02cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.04cm}
+        \item \textbf{Thiết bị đầu cuối:} phát sinh tác vụ không tách nhỏ $N_i=(h_i,r_i,s_{i,\text{vào}},s_{i,\text{ra}},d_i)$ (thời điểm đến, khối lượng tính toán, dữ liệu vào/ra, hạn chót mềm) gửi về trạm gốc.
+        \item \textbf{Trạm gốc \& xe buýt:} trạm gốc $F_0$ ($4\text{ GHz}$) xử lý tại chỗ hoặc chuyển tới $5$ xe buýt $F_1,\dots,F_5$ ($2\text{ GHz}$) qua các điểm truy cập dọc đường.
+        \item \textbf{Đám mây:} máy chủ trung tâm ($4\text{ GHz}$), không tích lũy hàng đợi nhưng chịu trễ truyền cáp quang lớn.
+      \end{itemize}}
+
+      \vspace{0.05cm}
+      {\normalsize\bfseries\color{HustDarkRed} Phát biểu bài toán tối ưu}\\[0.01cm]
+      {\scriptsize
+      Chọn đích $a_i\in\{F_0,F_1,\dots,F_5,\text{Đám mây}\}$ cho mỗi tác vụ để tối thiểu tổng độ quá hạn:
+      \setlength{\abovedisplayskip}{2pt}\setlength{\belowdisplayskip}{2pt}
+      \[
+        \min_{\{a_i\}}\sum_{i=1}^{T}\max\bigl(0,\;D(N_i)-d_i\bigr),\quad
+        D = D_{\text{gửi}}+D_{\text{chờ}}+D_{\text{xử lý}}+D_{\text{trả}}
+      \]
+      \begin{itemize}\setlength{\itemsep}{0.03cm}
+        \item \textbf{Bốn thành phần trễ:} truyền đến đích ($D_{\text{gửi}}$), chờ hàng đợi ($D_{\text{chờ}}$), thực thi CPU ($D_{\text{xử lý}}$) và trả kết quả ($D_{\text{trả}}$).
+        \item \textbf{Quy trình quyết định Markov (MDP):} do không biết trước các tác vụ tương lai, hệ thống ra quyết định trực tuyến theo trạng thái hiện tại.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 4: SƠ ĐỒ MÔ HÌNH HÓA LUỒNG XỬ LÝ TÁC VỤ
+% =====================================================================
+\begin{frame}{Sơ đồ luồng xử lý và mô hình hóa quyết định tại trạm gốc}
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      node distance=0.4cm,
+      blk/.style={draw=HustRed!65,thick,fill=white,rounded corners=3pt,align=left,inner sep=4.5pt},
+      tint/.style={draw=HustDarkRed,thick,fill=HustTint,rounded corners=3pt,align=left,inner sep=4.5pt},
+      grayb/.style={draw=HustText!45,thick,fill=HustRowGray,rounded corners=3pt,align=left,inner sep=4.5pt},
+      arr/.style={-{Stealth},thick,HustDarkRed},
+      darr/.style={-{Stealth},thick,HustText!65,dashed}
+    ]
+    % Row 1: Input -> State -> Decision
+    \node[grayb,text width=3.45cm] (inp) at (-0.10,3.45)
+      {{\bfseries\color{HustDarkRed} 1. Đầu vào tác vụ $N_i$}\\
+       Thiết bị gửi tới trạm gốc tại $h_i$: khối lượng $r_i$, kích thước $s_{i,\text{vào}}, s_{i,\text{ra}}$, hạn chót $d_i$.};
+
+    \node[tint,text width=4.55cm] (state) at (4.75,3.45)
+      {{\bfseries\color{HustDarkRed} 2. Trạng thái hệ thống $S(N_i)$}\\
+       Vectơ 14 chiều chuẩn hóa: $[r_i, s_{i,\text{vào}}, d_i,$ $Q(F_0), D(F_1), Q(F_1), \dots, D(F_5), Q(F_5)]$ tổng hợp từ tác vụ, trạm gốc và báo hiệu xe buýt.};
+
+    \node[blk,text width=4.05cm] (dec) at (9.75,3.45)
+      {{\bfseries\color{HustDarkRed} 3. Chọn đích phân bổ $a_i$}\\
+       Tác tử RL suy luận từ $S(N_i)$; còn chính sách tham lam ước lượng trực tiếp $D$ của các đích.};
+
+    \draw[arr] (inp.east) -- (state.west);
+    \draw[arr] (state.east) -- (dec.west);
+
+    % Row 2: 3 execution branches
+    \node[blk,text width=3.85cm] (b0) at (0.10,1.35)
+      {{\bfseries\color{HustDarkRed} Nhánh A: Tại trạm gốc ($F_0$)}\\
+       Không truyền mạng ngoài ($D_{\text{gửi}}=D_{\text{trả}}=0$). Chờ hết hàng đợi cục bộ ($D_{\text{chờ}}=Q(F_0)$) rồi xử lý ở $4\text{ GHz}$.};
+
+    \node[blk,text width=4.35cm] (b1) at (4.75,1.35)
+      {{\bfseries\color{HustDarkRed} Nhánh B: Xe buýt ($F_k$, $2\text{ GHz}$)}\\
+       Truyền vô tuyến qua AP theo kênh Shannon; CPU xe giải phóng hàng đợi cũ song song lúc truyền; trả kết quả qua AP gần vị trí mới.};
+
+    \node[blk,text width=3.85cm] (b2) at (9.40,1.35)
+      {{\bfseries\color{HustDarkRed} Nhánh C: Đám mây ($4\text{ GHz}$)}\\
+       Truyền qua cáp quang tốc độ $v_c = 9{,}2\text{ Mbps}$. Không dồn hàng đợi ($D_{\text{chờ}}=0$) nhưng trễ truyền dữ liệu vào lớn.};
+
+    \draw[arr] (dec.south) -- ++(0,-0.22) -| (b0.north);
+    \draw[arr] (dec.south) -- ++(0,-0.22) -| (b1.north);
+    \draw[arr] (dec.south) -- ++(0,-0.22) -| (b2.north);
+
+    % Row 3: Outcome -> Reward & Next State
+    \node[tint,text width=13.05cm,align=left] (out) at (4.75,-0.52)
+      {{\bfseries\color{HustDarkRed} 4. Cập nhật hệ thống \& phản hồi học}\\
+       \textbullet\;\textbf{Cập nhật trạng thái:} tính $D = D_{\text{gửi}} + D_{\text{chờ}} + D_{\text{xử lý}} + D_{\text{trả}}$, cập nhật mốc bận hàng đợi $B(F_j)$ và vị trí xe buýt cho $N_{i+1}$.\\
+       \textbullet\;\textbf{Phản hồi học:} sinh phần thưởng $R(N_i) = -\max(0, D - d_i)$ làm tín hiệu huấn luyện cho chính sách học tăng cường.};
+
+    \draw[arr] (b0.south) -- ++(0,-0.20) -| (out.north);
+    \draw[arr] (b1.south) -- (out.north);
+    \draw[arr] (b2.south) -- ++(0,-0.20) -| (out.north);
+
+    \draw[darr] (out.west) -- ++(-0.28,0) |- ([yshift=0.30cm]inp.north) -| (state.north)
+      node[pos=0.25,above,font=\tiny,text=HustMuted] {Cập nhật trạng thái cho tác vụ $N_{i+1}$};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+% SLIDE 5: CƠ SỞ MẠNG TRUYỀN THÔNG VÀ CƠ CHẾ HÀNG ĐỢI
+% =====================================================================
+\begin{frame}{Cơ sở mạng truyền thông và cơ chế hàng đợi}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} 1. Kênh vô tuyến Shannon vs cáp quang}\\[0.03cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.03cm}
+        \item \textbf{Kênh AP--xe buýt:} $v = W\log_2\!\bigl(1 + \frac{P\,d^{-\alpha}}{\sigma^2 + I}\bigr)$ ($P=46\text{ dBm}$, $\sigma^2=-100\text{ dBm}$, $I=0$; quy đổi W, m).
+        \item \textbf{Suy hao \& di động:} công suất giảm theo $d^{-4}$; xe di chuyển làm kênh trả kết quả thay đổi.
+      \end{itemize}}
+
+      \vspace{0.06cm}
+      \centering
+      \begin{tikzpicture}[font=\tiny]
+        \node[anchor=west,font=\tiny\bfseries,text=HustText] at (0,2.55) {Tốc độ truyền thực tế trên tập dữ liệu (Mbps)};
+        \node[anchor=east] at (2.15,2.05) {Xe gần nhất ($0{,}100\text{ km}$)};
+        \fill[HustGreen!80] (2.25,1.88) rectangle (6.20,2.22);
+        \node[anchor=west,font=\tiny\bfseries,text=HustGreen] at (6.26,2.05) {438,5};
+        \node[anchor=east] at (2.15,1.45) {Xe xa nhất ($2{,}271\text{ km}$)};
+        \fill[HustGold!85] (2.25,1.28) rectangle (3.01,1.62);
+        \node[anchor=west,font=\tiny\bfseries,text=HustText] at (3.08,1.45) {79,9 ($\downarrow 5{,}5\times$)};
+        \node[anchor=east] at (2.15,0.85) {Cáp quang Đám mây};
+        \fill[HustRed!85] (2.25,0.68) rectangle (2.38,1.02);
+        \node[anchor=west,font=\tiny\bfseries,text=HustDarkRed] at (2.45,0.85) {9,2 ($D_{\text{gửi}}\approx 1{,}30\text{--}1{,}74\text{ s}$)};
+        \draw[HustText!50] (2.25,0.50) -- (2.25,2.35);
+      \end{tikzpicture}
+
+      \vspace{0.02cm}
+      {\scriptsize\color{HustMuted} Với $s_{\text{vào}}\in[1{,}5;2{,}0)\text{ MB}$, $D_{\text{gửi}}$ lên mây thường vượt hạn chót $1{,}0\text{--}1{,}5\text{ s}$, nên đám mây chỉ phù hợp khi biên nghẽn nặng.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} 2. Chồng lấp truyền -- xử lý trong hàng đợi FIFO}\\[0.03cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.03cm}
+        \item \textbf{Tồn đọng hàng đợi:} với mốc rảnh $B(F_j)$, độ trễ tồn khi tác vụ đến ở $h_i$ là $Q(F_j)=\max(0, B(F_j)-h_i)$.
+        \item \textbf{Xử lý song song:} trên xe buýt, CPU giải phóng hàng đợi cũ đồng thời lúc nhận dữ liệu vào.
+      \end{itemize}}
+
+      \vspace{0.06cm}
+      \centering
+      \begin{tikzpicture}[font=\tiny]
+        \node[anchor=west,font=\tiny\bfseries,text=HustDarkRed] at (0,2.55) {Trạm gốc ($F_0$): truyền $=0$, xử lý nối tiếp};
+        \draw[->,HustText!60] (0,2.05) -- (6.3,2.05);
+        \fill[HustText!25] (0.2,2.08) rectangle (2.6,2.38);
+        \node at (1.4,2.23) {$Q(F_0) = D_{\text{chờ}}$};
+        \fill[HustRed!75] (2.6,2.08) rectangle (4.0,2.38);
+        \node[text=white] at (3.3,2.23) {$D_{\text{xử lý}}$};
+        \node[below] at (0.2,2.05) {$h_i$};
+        \node[below] at (4.0,2.05) {$B_{\text{mới}}$};
+
+        \node[anchor=west,font=\tiny\bfseries,text=HustDarkRed] at (0,1.45) {Xe buýt ($F_k$): truyền $D_{\text{gửi}}$ song song với $Q(F_k)$};
+        \draw[->,HustText!60] (0,0.45) -- (6.3,0.45);
+        \fill[HustGold!70] (0.2,0.82) rectangle (1.6,1.10);
+        \node at (0.9,0.96) {$D_{\text{gửi}}$};
+        \fill[HustText!25] (0.2,0.48) rectangle (2.6,0.78);
+        \node at (1.4,0.63) {$Q(F_k)$};
+        \draw[decorate,decoration={brace,amplitude=2.5pt},HustDarkRed] (1.6,0.83) -- (2.6,0.83)
+          node[midway,above=2pt,font=\tiny,text=HustDarkRed] {$D_{\text{chờ}}$};
+        \fill[HustRed!75] (2.6,0.48) rectangle (4.5,0.78);
+        \node[text=white] at (3.55,0.63) {$D_{\text{xử lý}}$};
+        \fill[HustGreen!75] (4.5,0.48) rectangle (5.1,0.78);
+        \node[above=1pt,font=\tiny,text=HustGreen] at (4.8,0.78) {$D_{\text{trả}}$};
+        \node[below] at (0.2,0.45) {$h_i$};
+        \node[below] at (4.5,0.45) {$B_{\text{mới}}$};
+      \end{tikzpicture}
+
+      \vspace{0.02cm}
+      {\scriptsize\color{HustMuted} Thời gian chờ thực tế trên xe giảm xuống còn $D_{\text{chờ}}=\max(0,\; Q(F_k)-D_{\text{gửi}})$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 6: THIẾT KẾ KIẾN TRÚC HỆ THỐNG MÔ PHỎNG
+% =====================================================================
+\begin{frame}{Thiết kế kiến trúc phần mềm theo 4 tầng}
+  \vspace*{0.04cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          font=\scriptsize,
+          lyr/.style={draw=HustRed!60,thick,rounded corners=4pt,align=left,inner sep=5pt,text width=7.15cm},
+          arr/.style={-{Stealth[length=2.3mm,width=1.8mm]},thick,HustDarkRed},
+          lbl/.style={font=\tiny\color{HustMuted},anchor=west}
+        ]
+        \node[lyr,fill=HustTint] (l4) at (0,4.50)
+          {{\bfseries\color{HustDarkRed} 1. Giao diện \& Thực nghiệm}\\
+           Điều khiển kịch bản, chạy huấn luyện và hiển thị kết quả.};
+
+        \node[lyr,fill=white] (l3) at (0,3.00)
+          {{\bfseries\color{HustDarkRed} 2. Thuật toán phân bổ}\\
+           Tham lam (\texttt{Random}, \texttt{SL}, \texttt{ST}) và RL (\texttt{DQN}, \texttt{D3QN}, \texttt{AODAI}).};
+
+        \node[lyr,fill=white] (l2) at (0,1.50)
+          {{\bfseries\color{HustDarkRed} 3. Nhân mô phỏng 3 tầng}\\
+           Tính kênh Shannon, cập nhật hàng đợi FIFO và độ trễ.};
+
+        \node[lyr,fill=HustRowGray,draw=HustText!45] (l1) at (0,0.00)
+          {{\bfseries\color{HustDarkRed} 4. Dữ liệu \& Cấu hình}\\
+           Quỹ đạo GPS xe buýt, $200$ đợt tác vụ và tệp tham số YAML.};
+
+        \draw[arr] (l4.south) -- (l3.north) node[midway,right=4pt,lbl] {chọn thuật toán \& điều khiển bước chạy};
+        \draw[arr] (l3.south) -- (l2.north) node[midway,right=4pt,lbl] {gửi hành động $a_i$, nhận trạng thái \& thưởng};
+        \draw[arr] (l2.south) -- (l1.north) node[midway,right=4pt,lbl] {đọc dữ liệu GPS, tác vụ \& tham số cấu hình};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \vspace*{0.12cm}
+      {\normalsize\bfseries\color{HustDarkRed} Ý nghĩa của thiết kế phân tầng}\\[0.08cm]
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.14cm}
+        \item \textbf{Phụ thuộc một chiều (từ trên xuống):} tầng trên gọi tầng dưới; nhân mô phỏng không phụ thuộc vào giao diện hay thuật toán cụ thể.
+        \item \textbf{Dễ thêm thuật toán mới:} mọi chính sách dùng chung một giao diện chuẩn, thêm thuật toán mới không cần sửa phần tính mạng -- hàng đợi.
+        \item \textbf{Dùng chung một nhân mô phỏng:} cả kịch bản chạy thực nghiệm lẫn giao diện web đều gọi trực tiếp \texttt{VecEnv}, đảm bảo kết quả nhất quán.
+        \item \textbf{Đổi kịch bản không sửa mã:} thay đổi số xe, $v_c$ hay bật/tắt BS--Cloud trực tiếp qua cấu hình.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 7: THIẾT LẬP THAM SỐ MÔ PHỎNG VÀ DỮ LIỆU ĐẦU VÀO
+% =====================================================================
+\begin{frame}{Thiết lập tham số mô phỏng và dữ liệu đầu vào}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Bảng thiết lập tham số chuẩn}\\[0.04cm]
+      \renewcommand{\arraystretch}{1.04}
+      \scriptsize
+      \begin{tabularx}{\linewidth}{|L{2.55cm}|Y|}
+        \hline
+        \rowcolor{HustDarkRed}
+        \textcolor{white}{\textbf{Nhóm tham số}} &
+        \textcolor{white}{\textbf{Giá trị thiết lập}} \\
+        \hline
+        \rowcolor{HustRowGray}
+        Cấu trúc 3 tầng & Trạm gốc $4\text{ GHz}$; $5$ xe buýt $2\text{ GHz}$ (hỗ trợ $0$--$7$ xe, CPU không đồng nhất); Đám mây $4\text{ GHz}$ \\
+        \hline
+        Kênh vô tuyến & $W = 20\text{ MHz}$, $P = 46\text{ dBm}$, $\sigma^2 = -100\text{ dBm}$, $\alpha = 4$, $I = 0$ \\
+        \hline
+        \rowcolor{HustRowGray}
+        Đường trục mây & Cáp quang hiệu chỉnh $v_c = 9{,}2\text{ Mbps}$ \\
+        \hline
+        Thông số tác vụ & $r_i \in [0{,}5; 0{,}6)\text{ GC}$; $s_{\text{vào}} \in [1{,}5; 2{,}0)\text{ MB}$; $s_{\text{ra}} \in [15; 20)\text{ KB}$; $d_i \in [1{,}0; 1{,}5)\text{ s}$ \\
+        \hline
+        \rowcolor{HustRowGray}
+        Quy mô đợt chạy & $800$ tác vụ/đợt; $120$ đợt huấn luyện + $30$ đợt kiểm thử ($200$ đợt có sẵn) \\
+        \hline
+        Chuẩn hóa trạng thái & Chia cố định theo thang đo: CPU $0{,}6$, dữ liệu $2{,}0$, hạn $1{,}5$, hàng đợi $5{,}0$, khoảng cách $2{,}5$ \\
+        \hline
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Dữ liệu thực tế \& kiểm soát chất lượng}\\[0.06cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.065cm}
+        \item \textbf{Quỹ đạo GPS xe buýt:} trích từ $51$ tệp GPS gốc ($500$ mốc/xe, kèm tọa độ 2D $(x,y)$), phủ liên tục qua cả $200$ đợt ($6000\text{ s}$) và giữ mốc biên khi cắt horizon để tránh đóng băng về khoảng cách dự phòng.
+        \item \textbf{Tính liên tục hàng đợi:} hàng đợi nối tiếp qua các đợt cùng pha, tự reset sạch khi nhảy lùi thời gian hoặc đầu pha đánh giá.
+        \item \textbf{Ước lượng nhân quả trước quyết định:} hàm \texttt{predict\_delay} chỉ dùng khoảng cách hiện tại $d(h_i)$ cho chính sách tham lam, không nhìn trước vị trí GPS tương lai lúc hoàn thành tác vụ.
+        \item \textbf{Tái lập thực nghiệm:} mọi kịch bản cấu hình tập trung qua tệp YAML kèm mã băm cấu hình và cố định hạt giống ngẫu nhiên giữa các thuật toán.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 8: KIẾN TRÚC TỔNG THỂ TRÌNH MÔ PHỎNG WEB (CLIENT-SERVER)
+% =====================================================================
+\begin{frame}{Kiến trúc tổng thể trình mô phỏng web (Client--Server)}
+  \vspace*{0.02cm}
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      tier/.style={draw=HustText!35,thick,fill=white,rounded corners=4pt,align=left,inner sep=5pt},
+      sub/.style={draw=HustText!20,fill=HustRowGray!55,rounded corners=2.5pt,align=left,inner sep=3.5pt,font=\fontsize{6.3}{8.2}\selectfont},
+      darr/.style={<->,thick,HustDarkRed}
+    ]
+    % Column 1: Frontend
+    \node[tier,minimum width=4.05cm,minimum height=4.55cm,anchor=north west] (fe) at (0,0) {};
+    \node[anchor=north west,font=\scriptsize\bfseries,text=HustDarkRed] at (0.16,-0.14)
+      {1. Giao diện web (React)};
+    \node[sub,text width=3.55cm,anchor=north west] at (0.20,-0.58)
+      {{\bfseries Hiển thị trực quan}\\
+       Vẽ sơ đồ 3 tầng, bản đồ quỹ đạo GPS 2D và biểu đồ trễ, hàng đợi.};
+    \node[sub,text width=3.55cm,anchor=north west] at (0.20,-1.90)
+      {{\bfseries Điều khiển kịch bản}\\
+       Chọn đợt tác vụ, số xe ($0$--$7$), tốc độ $v_c$, bật/tắt BS và Cloud.};
+    \node[sub,text width=3.55cm,anchor=north west] at (0.20,-3.22)
+      {{\bfseries So sánh thuật toán}\\
+       Chạy từng bước hoặc so sánh trực tiếp 2 thuật toán trên cùng đợt.};
+
+    % Column 2: Backend FastAPI
+    \node[tier,minimum width=4.35cm,minimum height=4.55cm,anchor=north west] (be) at (4.75,0) {};
+    \node[anchor=north west,font=\scriptsize\bfseries,text=HustDarkRed] at (4.91,-0.14)
+      {2. Máy chủ trung gian (FastAPI)};
+    \node[sub,text width=3.85cm,anchor=north west] at (4.95,-0.58)
+      {{\bfseries Tiếp nhận yêu cầu}\\
+       Nhận thao tác từ trình duyệt qua HTTP và phục vụ giao diện web.};
+    \node[sub,text width=3.85cm,anchor=north west] at (4.95,-1.90)
+      {{\bfseries Quản lý phiên chạy}\\
+       Mỗi phiên giữ trạng thái độc lập, hỗ trợ chạy đơn và so sánh song song.};
+    \node[sub,text width=3.85cm,anchor=north west] at (4.95,-3.22)
+      {{\bfseries Nạp mô hình đã học}\\
+       Đọc sẵn trọng số \texttt{DQN}, \texttt{D3QN}, \texttt{AODAI} và kiểm tra đúng cấu hình.};
+
+    % Column 3: Core Engine
+    \node[tier,minimum width=4.00cm,minimum height=4.55cm,anchor=north west] (core) at (9.80,0) {};
+    \node[anchor=north west,font=\scriptsize\bfseries,text=HustDarkRed] at (9.96,-0.14)
+      {3. Nhân mô phỏng (Python)};
+    \node[sub,text width=3.50cm,anchor=north west] at (10.00,-0.58)
+      {{\bfseries Môi trường \texttt{VecEnv}}\\
+       Tính kênh truyền Shannon, hàng đợi FIFO và nội suy vị trí GPS.};
+    \node[sub,text width=3.50cm,anchor=north west] at (10.00,-1.90)
+      {{\bfseries 6 thuật toán phân bổ}\\
+       Gọi \texttt{Random}, \texttt{SL}, \texttt{ST} và \texttt{DQN}, \texttt{D3QN}, \texttt{AODAI} để chọn đích.};
+    \node[sub,text width=3.50cm,anchor=north west] at (10.00,-3.22)
+      {{\bfseries Dữ liệu \& kết quả}\\
+       Đọc dữ liệu GPS, tác vụ và trả độ trễ, quá hạn sau từng bước.};
+
+    % Arrows between columns
+    \draw[darr] (4.05,-2.28) -- (4.75,-2.28)
+      node[midway,above,font=\tiny\bfseries,text=HustDarkRed] {HTTP}
+      node[midway,below,font=\tiny,text=HustMuted] {JSON};
+    \draw[darr] (9.10,-2.28) -- (9.80,-2.28)
+      node[midway,above,font=\tiny\bfseries,text=HustDarkRed] {Gọi}
+      node[midway,below,font=\tiny,text=HustMuted] {trực tiếp};
+  \end{tikzpicture}
+
+  \vspace{0.12cm}
+  \begin{tikzpicture}
+    \node[draw=HustText!25,fill=HustRowGray!70,rounded corners=3pt,inner sep=5pt,
+          font=\scriptsize,text width=13.5cm,align=left] {%
+      {\bfseries\color{HustDarkRed} Mục đích tách 3 khối:}
+      giao diện web gọi trực tiếp nhân mô phỏng và mô hình PyTorch thật của phần thực nghiệm, giúp số liệu hiển thị nhất quán tuyệt đối và dễ thay đổi kịch bản ngay trên trình duyệt.};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+% SLIDE 9: THIẾT KẾ BACKEND FASTAPI: REST API, PHIÊN & TẢI MÔ HÌNH
+% =====================================================================
+\begin{frame}{Thiết kế Backend FastAPI: REST API và quản lý phiên}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.54\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Hợp đồng REST API}\\[0.04cm]
+      \renewcommand{\arraystretch}{1.03}
+      \scriptsize
+      \begin{tabularx}{\linewidth}{|L{3.15cm}|Y|}
+        \hline
+        \rowcolor{HustDarkRed}
+        \textcolor{white}{\textbf{Endpoint}} &
+        \textcolor{white}{\textbf{Chức năng \& Dữ liệu trao đổi}} \\
+        \hline
+        \rowcolor{HustRowGray}
+        \texttt{GET /api/meta} & Danh mục thuật toán, tham số mặc định và checkpoint \texttt{.pt} theo seed kèm điểm test. \\
+        \hline
+        \texttt{POST /api/session} & Tạo \texttt{SimSession} theo kịch bản (\texttt{slot}, \texttt{policy}, bật/tắt BS \& Cloud, $0$--$7$ xe, CPU xe, $v_c$). \\
+        \hline
+        \rowcolor{HustRowGray}
+        \texttt{PATCH .../policy} & Đổi chính sách hoặc \texttt{model\_seed} giữa đợt mà \textbf{giữ nguyên hàng đợi và lịch sử bước}. \\
+        \hline
+        \texttt{POST .../step} & Chạy $+1$/$+k$ bước, \texttt{run\_all} (hết slot) hoặc thủ công; trả snapshot + chuỗi \texttt{series}. \\
+        \hline
+        \rowcolor{HustRowGray}
+        \texttt{POST /api/compare} \& \texttt{.../step} & Tạo và chạy đồng bộ A vs B cùng kịch bản; trả chênh lệch KPI và bước chọn khác đích. \\
+        \hline
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Cơ chế kỹ thuật lõi phía Backend}\\[0.05cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.075cm}
+        \item \textbf{Cô lập phiên \& an toàn luồng:} mỗi \texttt{SimSession} / \texttt{CompareSession} giữ \texttt{VecEnv} độc lập kèm \texttt{threading.Lock}; thu hồi tự động khi quá $32$ phiên.
+        \item \textbf{Xác thực dữ liệu với Pydantic:} ràng buộc \texttt{slot} ($0$--$199$), số xe ($0$--$7$), $v_c$ ($0{,}5$--$200\text{ Mbps}$), CPU từng xe và chặn cấu hình tắt hết cả $3$ tầng (HTTP $400$).
+        \item \textbf{Nạp trọng số PyTorch an toàn:} nạp với \texttt{weights\_only=True}, hỗ trợ chọn \texttt{model\_seed} hoặc tự lấy seed tốt nhất; kiểm tra khớp $(d_{\text{state}}, d_{\text{action}})$.
+        \item \textbf{Đóng gói thống nhất:} FastAPI phục vụ trực tiếp cả REST API (\texttt{/api/*}) lẫn bản build tĩnh React (\texttt{dist/}) trong cùng một tiến trình Uvicorn.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 10: CƠ CHẾ VẬN HÀNH TỪNG BƯỚC VÀ KẾT QUẢ SƠ BỘ
+% =====================================================================
+\begin{frame}{Cơ chế vận hành từng bước và kết quả sơ bộ}
+  \noindent{\normalsize\bfseries\color{HustDarkRed} Chu trình xử lý một tác vụ trên hệ thống}\par\vspace{0.06cm}
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      st/.style={draw=HustText!35,fill=white,rounded corners=3pt,align=left,inner sep=4pt,text width=2.45cm,minimum height=1.88cm},
+      arr/.style={-{Stealth},thick,HustDarkRed}
+    ]
+    \node[st] (s1) at (0,0)
+      {{\bfseries\color{HustDarkRed} 1. Đọc tác vụ}\\
+       Lấy thông tin tác vụ mới và hàng đợi hiện tại của các máy chủ.};
+    \node[st] (s2) at (2.88,0)
+      {{\bfseries\color{HustDarkRed} 2. Ước lượng trễ}\\
+       Tính trước độ trễ dự kiến của từng đích theo khoảng cách hiện tại.};
+    \node[st] (s3) at (5.76,0)
+      {{\bfseries\color{HustDarkRed} 3. Chọn đích}\\
+       Thuật toán tự ra quyết định hoặc người dùng chọn trên giao diện.};
+    \node[st] (s4) at (8.64,0)
+      {{\bfseries\color{HustDarkRed} 4. Thực thi thật}\\
+       Tính trễ theo vị trí GPS lúc hoàn thành, cập nhật hàng đợi và quá hạn.};
+    \node[st] (s5) at (11.52,0)
+      {{\bfseries\color{HustDarkRed} 5. Cập nhật UI}\\
+       Cập nhật vị trí xe, chỉ số quá hạn và biểu đồ lên trình duyệt.};
+
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+    \draw[arr] (s4) -- (s5);
+  \end{tikzpicture}
+
+  \vspace{0.14cm}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.48\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Kết quả sơ bộ (6 thuật toán, 30 đợt)}\\[0.05cm]
+      \renewcommand{\arraystretch}{1.00}
+      \scriptsize
+      \begin{tabularx}{\linewidth}{|L{2.05cm}|R{2.15cm}|Y|}
+        \hline
+        \rowcolor{HustDarkRed}
+        \textcolor{white}{\textbf{Thuật toán}} &
+        \textcolor{white}{\textbf{Mean tol. (ms)}} &
+        \textcolor{white}{\textbf{Tỉ lệ quá hạn}} \\
+        \hline
+        \rowcolor{HustRowGray}
+        \textbf{AODAI} (3 seed) & \textbf{49,5 $\pm$ 17,5} & \textbf{29,6\%} (tốt nhất: 25,7\%) \\
+        \hline
+        DQN (3 seed) & 55,0 $\pm$ 10,7 & 33,6\% (tốt nhất: 29,9\%) \\
+        \hline
+        \rowcolor{HustRowGray}
+        D3QN (3 seed) & 58,4 $\pm$ 18,6 & 32,3\% (tốt nhất: 23,1\%) \\
+        \hline
+        SL (tham lam) & 119,2 & 56,0\% \\
+        \hline
+        \rowcolor{HustRowGray}
+        ST (tham lam) & 133,4 & 60,2\% \\
+        \hline
+        Random & 19\,616,9 & 83,3\% \\
+        \hline
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Nhận xét sơ bộ}\\[0.05cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.10cm}
+        \item \textbf{Nhóm RL vượt trội tham lam:} \texttt{AODAI}, \texttt{DQN} và \texttt{D3QN} giảm độ quá hạn trung bình hơn $2\times$ và giảm gần một nửa tỉ lệ quá hạn so với \texttt{SL}, \texttt{ST}.
+        \item \textbf{\texttt{AODAI} đạt kết quả tốt nhất:} thấp nhất cả về độ quá hạn trung bình ($49{,}5\text{ ms}$) lẫn tỉ lệ quá hạn ($29{,}6\%$).
+        \item \textbf{Độ ổn định chưa cao:} kết quả giữa các lần chạy (seed) của nhóm RL còn dao động ($\pm 10{,}7$--$18{,}6\text{ ms}$), cần tinh chỉnh thêm tham số học.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 11: GIAO DIỆN WEB 3 TẦNG & KỊCH BẢN MINH HỌA
+% =====================================================================
+\begin{frame}{Giao diện web 3 tầng và kịch bản minh họa}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.61\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{assets/demo_step.png}\\[2pt]
+      {\tiny\color{HustMuted} Giao diện mô phỏng web (React/TS + FastAPI) tại đợt 120 với chính sách AODAI.}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      {\footnotesize\bfseries\color{HustDarkRed} Bố cục trực quan nâng cấp}\\[0.03cm]
+      {\scriptsize
+      \begin{itemize}\setlength{\itemsep}{0.04cm}
+        \item \textbf{2 chế độ hiển thị không gian:} Sơ đồ 3 tầng động (Cloud -- BS -- $0$--$7$ xe) và Bản đồ quỹ đạo GPS 2D thật kèm vệt di chuyển.
+        \item \textbf{So sánh song song \& Live Charts:} chạy đối đầu A vs B cùng kịch bản, biểu đồ Mean Tolerance \& hàng đợi theo bước, nút \textit{Hết slot} và chọn \texttt{model\_seed}.
+      \end{itemize}}
+
+      \vspace{0.05cm}
+      {\footnotesize\bfseries\color{HustDarkRed} Kịch bản minh họa 3 bước}\\[0.03cm]
+      {\scriptsize
+      \begin{enumerate}\setlength{\itemsep}{0.045cm}
+        \item \textbf{Quan sát bước 1 (đợt 120):} BS $142{,}8\text{ ms}$, các xe buýt $353$--$376\text{ ms}$, Cloud $1499{,}3\text{ ms}$; AODAI đề xuất đích kèm giá trị $Q(s,a)$.
+        \item \textbf{Tương tác \& mở rộng kịch bản:} click trực tiếp trên sơ đồ/bản đồ 2D, mở mục \textit{Nâng cao} để bật/tắt BS--Cloud, đổi $0$--$7$ xe hoặc bật CPU xe không đồng nhất.
+        \item \textbf{So sánh song song A vs B:} chuyển tab \textit{So sánh song song}, chạy đối đầu \texttt{AODAI} với \texttt{SL} trên cùng đợt để quan sát chênh lệch độ quá hạn và các bước chọn khác đích.
+      \end{enumerate}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 12: LIÊN HỆ KIẾN THỨC ĐÃ HỌC & KẾ HOẠCH TIẾP THEO
+% =====================================================================
+\begin{frame}{Liên hệ kiến thức đã học và kế hoạch giai đoạn tiếp theo}
+  \begin{columns}[T,totalwidth=\textwidth]
+    \begin{column}{0.52\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Kiến thức nền tảng được vận dụng}\\[0.06cm]
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.08cm}
+        \item \textbf{Thiết kế hệ thống \& Kỹ nghệ phần mềm:} kiến trúc Client--Server (React/TS $\leftrightarrow$ FastAPI $\leftrightarrow$ \texttt{VecEnv}), nguyên tắc Single Source of Truth và tách biệt rõ tầng mô phỏng -- thuật toán -- giao diện.
+        \item \textbf{Mạng máy tính:} đánh đổi giữa kênh vô tuyến Shannon (suy hao theo khoảng cách và di động qua AP) với đường trục cáp quang đám mây và hàng đợi FIFO tại biên.
+        \item \textbf{Xác suất thống kê \& Học tăng cường:} mô hình hóa MDP nhân quả, thiết kế 3 thuật toán \texttt{DQN}, \texttt{D3QN}, \texttt{AODAI} (Dueling--Double--EMA) và đánh giá đa hạt giống kèm phân vị đuôi p95.
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\normalsize\bfseries\color{HustDarkRed} Kế hoạch giai đoạn tiếp theo}\\[0.06cm]
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{0.08cm}
+        \item \textbf{Ổn định siêu tham số \texttt{DQN}, \texttt{D3QN}, \texttt{AODAI}:} tinh chỉnh tốc độ học, lịch khám phá $\varepsilon$ và $\tau$ để giảm độ lệch chuẩn giữa các hạt giống.
+        \item \textbf{Chạy lại đồng bộ trên nhân mô phỏng mới:} chạy đa hạt giống ($5$ seed) trên cùng \texttt{config\_hash} với dữ liệu GPS liên tục cho trọn bộ $6$ thuật toán (\texttt{Random}, \texttt{SL}, \texttt{ST}, \texttt{DQN}, \texttt{D3QN}, \texttt{AODAI}).
+        \item \textbf{Khảo sát kịch bản tổng quát:} quét độ nhạy $v_c$, thay đổi số xe buýt ($0$--$7$), CPU không đồng nhất và ablation loại trừ từng tầng (BS/VS/Cloud).
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+% SLIDE 13: TRANG KẾT
+% =====================================================================
+{
+\setbeamertemplate{background canvas}{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{assets/image4.png}%
+}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=east,text=HustDarkRed,font=\small\bfseries]
+      at ([xshift=-0.55cm,yshift=0.40cm]current page.south east) {\insertframenumber};
+  \end{tikzpicture}
+
+  \hspace*{4.4cm}
+  \begin{minipage}{10.2cm}
+    \centering
+    \vspace*{3.05cm}
+    {\fontsize{13}{17}\selectfont\bfseries\color{HustDarkRed} CẢM ƠN CÔ VÀ CÁC BẠN\\ ĐÃ LẮNG NGHE!\par}
+  \end{minipage}
+\end{frame}
+}
+
+\end{document}

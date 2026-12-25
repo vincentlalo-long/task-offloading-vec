@@ -33,7 +33,7 @@ deadline_norm: 1.5
 gps_dir: data/gps
 task_dir: data/tasks/data800
 gps_max_points: 500
-gps_horizon_s: 4500.0
+gps_horizon_s: null
 
 seed: 42
 gamma: 0.995

@@ -205,16 +205,30 @@ select:focus-visible {
 }
 
 /* ==================== SCENARIO CONTROL BAR ==================== */
-.controlBar {
-  display: grid;
-  grid-template-columns: minmax(120px, 1.15fr) minmax(135px, 1.1fr) minmax(90px, 0.85fr) minmax(170px, 1.5fr) minmax(88px, 0.75fr) minmax(76px, 0.65fr);
-  gap: 12px;
+.controlBarWrap {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.controlBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px 12px;
   padding: 10px 14px;
   align-items: end;
-  box-shadow: var(--shadow-sm);
+}
+
+.advancedBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px 12px;
+  padding: 10px 14px 12px;
+  border-top: 1px dashed var(--border);
+  background: var(--surface-subtle);
+  align-items: end;
 }
 
 .controlItem {
@@ -808,6 +822,206 @@ select:focus-visible {
   border-radius: 999px;
 }
 
+/* ==================== MODE & VIEW TABS ==================== */
+.modeTabs {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 3px;
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.tabBtn.active {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.miniTabs {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 2px;
+  border-radius: 7px;
+  gap: 2px;
+}
+
+.miniTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.miniTab.active {
+  background: #fff;
+  color: var(--hust);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* ==================== LIVE CHARTS ==================== */
+.chartsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.chartCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.chartHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.chartTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.chartTitle small {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.chartLegend {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chartLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chartLegendItem i {
+  width: 12px;
+  height: 3px;
+  display: inline-block;
+  border-radius: 2px;
+}
+
+.chartSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chartAxisText {
+  font-size: 9.5px;
+  fill: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.emptyChartBox,
+.emptyChartInline {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  padding: 20px 14px;
+  font-size: 12.5px;
+}
+
+/* ==================== COMPARE VIEW ==================== */
+.compareShell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.compareBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compareSide {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.compareSide select {
+  height: var(--control-h);
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #fff;
+  color: var(--text);
+}
+
+.sideBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.sideBadge.left {
+  background: var(--hust);
+}
+
+.sideBadge.right {
+  background: var(--accent);
+}
+
+.vsDivider {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.compareShareBlock {
+  margin-bottom: 12px;
+}
+
+.compareShareBlock:last-child {
+  margin-bottom: 0;
+}
+
 .pill {
   display: inline-block;
   padding: 2px 8px;
@@ -829,11 +1043,9 @@ select:focus-visible {
 }
 
 @media (max-width: 1120px) {
-  .controlBar {
-    grid-template-columns: repeat(3, 1fr);
-  }
   .mainGrid,
-  .bottomGrid {
+  .bottomGrid,
+  .chartsGrid {
     grid-template-columns: 1fr;
   }
 }

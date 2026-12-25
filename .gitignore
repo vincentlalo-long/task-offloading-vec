@@ -16,16 +16,27 @@ __pycache__/
 /web/frontend/*.tsbuildinfo
 
 /data/
+/*.zip
 /demo/data.js
 /demo/models.js
 
 /DEVIATIONS.md
 /docs/dqn_family.html
 /references/
-/slides/
+
+# LaTeX build artifacts
+/slides/*.aux
+/slides/*.fdb_latexmk
+/slides/*.fls
+/slides/*.log
+/slides/*.nav
+/slides/*.out
+/slides/*.snm
+/slides/*.toc
 
 # Publish only the aggregate experiment summaries.
 /results/**
 !/results/**/
 !/results/aodai_multi/summary.json
+!/results/d3qn_multi/summary.json
 !/results/dqn_multi/summary.json

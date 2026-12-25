@@ -16,24 +16,39 @@ from pydantic import BaseModel, Field
 import torch
 
 from src.agents import AODAIAgent, DQNAgent, RandomAgent, ShortestLatencyAgent, ShortestToleranceAgent
-from src.vec import SimulationConfig, VecEnv, compute_cloud_delay, compute_local_delay, compute_tolerance
+from src.vec import SimulationConfig, VecEnv
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_CONFIG_PATH = ROOT / "configs" / "paper_5vs.yaml"
 FRONTEND_DIST = ROOT / "web" / "frontend" / "dist"
 
-ALLOWED_POLICIES = ("manual", "random", "sl", "st", "dqn", "aodai")
-PolicyName = Literal["manual", "random", "sl", "st", "dqn", "aodai"]
+RL_POLICIES = ("dqn", "d3qn", "aodai")
+ALLOWED_POLICIES = ("manual", "random", "sl", "st", *RL_POLICIES)
+PolicyName = Literal["manual", "random", "sl", "st", "dqn", "d3qn", "aodai"]
 
 
-class SessionCreateRequest(BaseModel):
+class ScenarioFields(BaseModel):
     slot: int = Field(default=120, ge=0, le=199)
-    policy: PolicyName = "aodai"
     seed: int = Field(default=42, ge=0, le=100000)
-    num_vehicles: int = Field(default=5, ge=3, le=7)
-    backhaul_mbps: float = Field(default=9.2, gt=0.5, le=200.0)
+    include_bs: bool = True
+    num_vehicles: int = Field(default=5, ge=0, le=7)
     include_cloud: bool = True
+    backhaul_mbps: float = Field(default=9.2, gt=0.5, le=200.0)
+    f_local_ghz: float = Field(default=4.0, gt=0.2, le=50.0)
+    f_vehicle_ghz: float = Field(default=2.0, gt=0.2, le=50.0)
+    vehicle_capacities: list[float] | None = None
+
+
+class SessionCreateRequest(ScenarioFields):
+    policy: PolicyName = "aodai"
     model_seed: int | None = None
+
+
+class CompareCreateRequest(ScenarioFields):
+    left_policy: PolicyName = "aodai"
+    left_model_seed: int | None = None
+    right_policy: PolicyName = "sl"
+    right_model_seed: int | None = None
 
 
 class PolicyUpdateRequest(BaseModel):
@@ -43,12 +58,18 @@ class PolicyUpdateRequest(BaseModel):
 
 class StepRequest(BaseModel):
     action: int | None = None
-    count: int = Field(default=1, ge=1, le=200)
+    count: int = Field(default=1, ge=1, le=2000)
+    run_all: bool = False
+
+
+class CompareStepRequest(BaseModel):
+    count: int = Field(default=1, ge=1, le=2000)
+    run_all: bool = False
 
 
 def _discover_checkpoints() -> dict[str, list[dict[str, Any]]]:
-    found: dict[str, list[dict[str, Any]]] = {"dqn": [], "aodai": []}
-    for algo in ("dqn", "aodai"):
+    found: dict[str, list[dict[str, Any]]] = {algo: [] for algo in RL_POLICIES}
+    for algo in RL_POLICIES:
         base = ROOT / "results" / f"{algo}_multi"
         if not base.exists():
             continue
@@ -78,7 +99,6 @@ def _discover_checkpoints() -> dict[str, list[dict[str, Any]]]:
                     "test_drop_rate": metrics.get("test_drop_rate"),
                 }
             )
-        # Sort best tolerance first
         found[algo].sort(
             key=lambda x: (
                 x["test_mean_tolerance_ms"] is None,
@@ -100,6 +120,21 @@ def _checkpoint_dims(ckpt_path: Path) -> tuple[int, int] | None:
     return None
 
 
+def _downsample_series(series: list[dict[str, Any]], max_points: int = 160) -> list[dict[str, Any]]:
+    n = len(series)
+    if n <= max_points:
+        return series
+    idxs = np.linspace(0, n - 1, max_points, dtype=int)
+    seen: set[int] = set()
+    out: list[dict[str, Any]] = []
+    for i in idxs:
+        ii = int(i)
+        if ii not in seen:
+            seen.add(ii)
+            out.append(series[ii])
+    return out
+
+
 class SimSession:
     def __init__(self, session_id: str, req: SessionCreateRequest):
         self.session_id = session_id
@@ -110,22 +145,66 @@ class SimSession:
         self.model_seed = req.model_seed
 
         base_cfg = SimulationConfig.from_yaml(DEFAULT_CONFIG_PATH)
-        self.cfg = replace(
-            base_cfg,
-            num_vehicles=int(req.num_vehicles),
-            vehicle_capacities=[base_cfg.f_vehicle_ghz] * int(req.num_vehicles),
-            backhaul_mbps=float(req.backhaul_mbps),
-            include_cloud=bool(req.include_cloud),
-            seed=self.seed,
-        )
+        num_v = int(req.num_vehicles)
+        if req.vehicle_capacities is not None:
+            if len(req.vehicle_capacities) != num_v:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"vehicle_capacities length ({len(req.vehicle_capacities)}) must match num_vehicles ({num_v})",
+                )
+            if any(c <= 0 for c in req.vehicle_capacities):
+                raise HTTPException(status_code=400, detail="vehicle_capacities must be strictly positive")
+            v_caps = [float(c) for c in req.vehicle_capacities]
+        else:
+            v_caps = [float(req.f_vehicle_ghz)] * num_v
+
+        try:
+            self.cfg = replace(
+                base_cfg,
+                include_bs=bool(req.include_bs),
+                num_vehicles=num_v,
+                include_cloud=bool(req.include_cloud),
+                f_local_ghz=float(req.f_local_ghz),
+                f_vehicle_ghz=float(req.f_vehicle_ghz),
+                vehicle_capacities=v_caps,
+                backhaul_mbps=float(req.backhaul_mbps),
+                seed=self.seed,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         self.env = VecEnv(self.cfg, root_dir=ROOT, seed=self.seed)
         self.obs = self.env.reset(slot_idx=self.slot, carry_queues=False)
         self.done = False
         self.step_index = 0
         self.last_step: dict[str, Any] | None = None
         self.log: list[dict[str, Any]] = []
+        self.series: list[dict[str, Any]] = []
+        self._cum_tol_ms: float = 0.0
         self.model_info: dict[str, Any] = {"loaded": False, "warning": None, "checkpoint": None}
         self.agent = self._build_policy_agent(self.policy, self.model_seed)
+
+        self.mobility_bounds = self.env.mobility.get_bounds()
+        t_start = float(self.env.time) - 180.0
+        t_end = float(self.env.time_last) + 180.0
+        self.vehicle_routes: list[list[list[float]]] = [
+            self.env.mobility.get_trajectory_xy(v, t_start=t_start, t_end=t_end, max_points=50)
+            for v in range(self.cfg.num_vehicles)
+        ]
+        self.vehicle_trails: list[list[list[float]]] = [[] for _ in range(self.cfg.num_vehicles)]
+        self._record_positions()
+
+    def _record_positions(self) -> None:
+        for v in range(self.cfg.num_vehicles):
+            pos = self.env.vehicle_position(v)
+            if pos is None:
+                continue
+            pt = [round(pos[0], 4), round(pos[1], 4)]
+            trail = self.vehicle_trails[v]
+            if not trail or abs(trail[-1][0] - pt[0]) + abs(trail[-1][1] - pt[1]) > 1e-4:
+                trail.append(pt)
+                if len(trail) > 40:
+                    trail.pop(0)
 
     def _build_policy_agent(self, policy: PolicyName, model_seed: int | None):
         self.model_info = {"loaded": False, "warning": None, "checkpoint": None}
@@ -161,21 +240,25 @@ class SimSession:
                 action_dim=self.cfg.action_dim,
                 seed=self.seed,
                 device="cpu",
+                double=(policy == "d3qn"),
+                dueling=(policy == "d3qn"),
             )
         agent.set_eval(True)
 
         if chosen is None:
-            self.model_info["warning"] = f"Không tìm thấy checkpoint đã huấn luyện cho {policy.upper()}; đang dùng trọng số khởi tạo."
+            self.model_info["warning"] = (
+                f"Không tìm thấy checkpoint đã huấn luyện cho {policy.upper()}; đang dùng trọng số khởi tạo."
+            )
             return agent
 
         ckpt_path = ROOT / chosen["path"]
         dims = _checkpoint_dims(ckpt_path)
         if dims != (self.cfg.state_dim, self.cfg.action_dim):
             self.model_info["warning"] = (
-                f"Checkpoint {policy.upper()} huấn luyện cho 5 xe + Cloud (state={dims[0] if dims else '?'}, "
-                f"action={dims[1] if dims else '?'}), không khớp cấu hình hiện tại "
+                f"Checkpoint {policy.upper()} huấn luyện cho state={dims[0] if dims else '?'}, "
+                f"action={dims[1] if dims else '?'}, không khớp cấu hình hiện tại "
                 f"(state={self.cfg.state_dim}, action={self.cfg.action_dim}). "
-                f"Hãy đặt 5 xe + bật Cloud để dùng trọng số đã học, hoặc chuyển sang SL/ST."
+                f"Hãy đặt BS + 5 xe + Cloud để dùng trọng số đã học, hoặc chuyển sang SL/ST."
             )
             return agent
 
@@ -190,17 +273,14 @@ class SimSession:
         }
         return agent
 
-    def set_policy(self, policy: PolicyName, model_seed: int | None = None) -> None:
+    def set_policy(
+        self,
+        policy: PolicyName,
+        model_seed: int | None = None,
+    ) -> None:
         self.policy = policy
         self.model_seed = model_seed
         self.agent = self._build_policy_agent(policy, model_seed)
-
-    def _action_meta(self, action: int) -> tuple[str, str]:
-        if action == 0:
-            return "BS (F0)", "bs"
-        if 1 <= action <= self.cfg.num_vehicles:
-            return f"F{action}", "vehicle"
-        return "Cloud", "cloud"
 
     def _q_values(self) -> list[float] | None:
         if not isinstance(self.agent, DQNAgent) or self.done:
@@ -210,77 +290,62 @@ class SimSession:
             q = self.agent.q_net(s_t).squeeze(0).cpu().numpy()
         return [float(x) for x in q]
 
-    def _recommended_action(self, q_vals: list[float] | None) -> int | None:
-        if self.done or self.policy == "manual":
+    def _recommended_action(
+        self,
+        raw_cands: list[dict[str, Any]],
+        q_vals: list[float] | None,
+    ) -> int | None:
+        if self.done or self.policy == "manual" or not raw_cands:
             return None
-        if self.policy in ("dqn", "aodai") and q_vals is not None:
-            return int(np.argmax(q_vals))
+        actions = [c["action"] for c in raw_cands]
+        if self.policy in RL_POLICIES and q_vals is not None:
+            return max(actions, key=lambda a: q_vals[a])
         if self.policy == "sl":
-            delays = [self.env.predict_delay(a) for a in range(self.cfg.action_dim)]
-            return int(np.argmin(delays))
+            return min(actions, key=lambda a: raw_cands[a]["total_delay"])
         if self.policy == "st":
-            d = self.env.current_deadline()
-            tols = [max(0.0, self.env.predict_delay(a) - d) for a in range(self.cfg.action_dim)]
-            return int(np.argmin(tols))
+            return min(actions, key=lambda a: raw_cands[a]["tolerance"])
         return None  # random is stochastic; chosen on step
 
     def _candidates(self) -> tuple[list[dict[str, Any]], int | None]:
-        if self.done or len(self.env.current_batch) == 0:
+        if self.done:
             return [], None
-
-        task = self.env.current_batch[0]
-        cpu_cycles = float(task[1])
-        size_in, size_out = self.env._task_sizes_megabits(task)
-        deadline = float(task[4])
+        raw = self.env.inspect_candidates()
+        if not raw:
+            return [], None
         q_vals = self._q_values()
-        rec = self._recommended_action(q_vals)
+        rec = self._recommended_action(raw, q_vals)
 
         cands: list[dict[str, Any]] = []
-        for action in range(self.cfg.action_dim):
-            label, tier = self._action_meta(action)
-            if action == 0:
-                bd = compute_local_delay(cpu_cycles, self.env._queue_local(), self.cfg.f_local_ghz)
-            elif 1 <= action <= self.cfg.num_vehicles:
-                bd, _ = self.env._vehicle_plan(
-                    action - 1, cpu_cycles, size_in, size_out, causal_estimate=True
-                )
-            else:
-                bd = compute_cloud_delay(
-                    cpu_cycles=cpu_cycles,
-                    size_in=size_in,
-                    size_out=size_out,
-                    f_cloud=self.cfg.f_cloud_ghz,
-                    backhaul_mbps=self.cfg.backhaul_mbps,
-                )
-            tol = compute_tolerance(bd.total_delay, deadline)
+        for item in raw:
+            a = item["action"]
             cands.append(
                 {
-                    "action": action,
-                    "label": label,
-                    "tier": tier,
-                    "tx_in_ms": round(bd.tx_in * 1000.0, 2),
-                    "wait_queue_ms": round(bd.wait_queue * 1000.0, 2),
-                    "exec_ms": round(bd.exec_time * 1000.0, 2),
-                    "tx_out_ms": round(bd.tx_out * 1000.0, 2),
-                    "total_delay_ms": round(bd.total_delay * 1000.0, 2),
-                    "tolerance_ms": round(tol * 1000.0, 2),
-                    "dropped": bool(bd.total_delay > deadline),
-                    "q_value": round(q_vals[action], 4) if q_vals is not None else None,
-                    "recommended": rec == action,
+                    "action": a,
+                    "label": item["label"],
+                    "tier": item["tier"],
+                    "tx_in_ms": round(item["tx_in"] * 1000.0, 2),
+                    "wait_queue_ms": round(item["wait_queue"] * 1000.0, 2),
+                    "exec_ms": round(item["exec_time"] * 1000.0, 2),
+                    "tx_out_ms": round(item["tx_out"] * 1000.0, 2),
+                    "total_delay_ms": round(item["total_delay"] * 1000.0, 2),
+                    "tolerance_ms": round(item["tolerance"] * 1000.0, 2),
+                    "dropped": bool(item["dropped"]),
+                    "q_value": round(q_vals[a], 4) if q_vals is not None else None,
+                    "recommended": rec == a,
                 }
             )
         return cands, rec
 
     def _kpis(self) -> dict[str, Any]:
-        records = self.env._records
+        records = self.env.records
         n = len(records)
         counts = np.zeros(self.cfg.action_dim, dtype=np.int64)
         if n == 0:
             shares = [
                 {
                     "action": a,
-                    "label": self._action_meta(a)[0],
-                    "tier": self._action_meta(a)[1],
+                    "label": self.cfg.describe_action(a)[0],
+                    "tier": self.cfg.describe_action(a)[1],
                     "count": 0,
                     "share": 0.0,
                 }
@@ -305,8 +370,8 @@ class SimSession:
         shares = [
             {
                 "action": a,
-                "label": self._action_meta(a)[0],
-                "tier": self._action_meta(a)[1],
+                "label": self.cfg.describe_action(a)[0],
+                "tier": self.cfg.describe_action(a)[1],
                 "count": int(counts[a]),
                 "share": round(float(counts[a] / n), 4),
             }
@@ -322,9 +387,9 @@ class SimSession:
             "offload_shares": shares,
         }
 
-    def step_once(self, explicit_action: int | None = None) -> None:
+    def step_once(self, explicit_action: int | None = None) -> dict[str, Any] | None:
         if self.done:
-            return
+            return None
         if explicit_action is not None:
             if not (0 <= explicit_action < self.cfg.action_dim):
                 raise HTTPException(
@@ -340,14 +405,21 @@ class SimSession:
                 )
             action = int(self.agent.select_action(self.obs))
 
-        task = self.env.current_batch[0].copy()
+        cur_task = self.env.current_task()
+        assert cur_task is not None
+        task = cur_task.copy()
         t_now = float(self.env.time)
         next_obs, _reward, done, info = self.env.step(action)
         self.obs = next_obs
         self.done = bool(done)
         self.step_index += 1
+        self._record_positions()
 
-        label, tier = self._action_meta(action)
+        label, tier, _ = self.cfg.describe_action(action)
+        tol_ms = float(info["tolerance"]) * 1000.0
+        delay_ms = float(info["delay"]) * 1000.0
+        self._cum_tol_ms += tol_ms
+
         entry = {
             "step": self.step_index,
             "time_s": round(t_now, 3),
@@ -361,59 +433,77 @@ class SimSession:
             "wait_queue_ms": round(float(info["wait_queue"]) * 1000.0, 2),
             "exec_ms": round(float(info["exec_time"]) * 1000.0, 2),
             "tx_out_ms": round(float(info["tx_out"]) * 1000.0, 2),
-            "total_delay_ms": round(float(info["delay"]) * 1000.0, 2),
-            "tolerance_ms": round(float(info["tolerance"]) * 1000.0, 2),
+            "total_delay_ms": round(delay_ms, 2),
+            "tolerance_ms": round(tol_ms, 2),
             "dropped": bool(info["dropped"]),
         }
         self.last_step = entry
         self.log.append(entry)
 
+        veh_qs = [self.env.queue_vehicle(v) for v in range(self.cfg.num_vehicles)]
+        self.series.append(
+            {
+                "step": self.step_index,
+                "time_s": round(t_now, 2),
+                "cum_mean_tol_ms": round(self._cum_tol_ms / self.step_index, 2),
+                "step_tol_ms": round(tol_ms, 2),
+                "step_delay_ms": round(delay_ms, 2),
+                "bs_queue_s": round(self.env.queue_local(), 3) if self.cfg.include_bs else 0.0,
+                "avg_veh_queue_s": round(float(np.mean(veh_qs)), 3) if veh_qs else 0.0,
+                "max_veh_queue_s": round(float(max(veh_qs)), 3) if veh_qs else 0.0,
+            }
+        )
+        return entry
+
     def snapshot(self) -> dict[str, Any]:
         cands, rec = self._candidates()
         current_task = None
-        if not self.done and len(self.env.current_batch) > 0:
-            t = self.env.current_batch[0]
+        cur_t = self.env.current_task()
+        if not self.done and cur_t is not None:
             current_task = {
-                "arrival_s": round(float(t[0]), 3),
-                "cpu_gc": round(float(t[1]), 3),
-                "size_in_mb": round(float(t[2]), 3),
-                "size_out_kb": round(float(t[3]) * 1000.0, 2),
-                "deadline_s": round(float(t[4]), 3),
+                "arrival_s": round(float(cur_t[0]), 3),
+                "cpu_gc": round(float(cur_t[1]), 3),
+                "size_in_mb": round(float(cur_t[2]), 3),
+                "size_out_kb": round(float(cur_t[3]) * 1000.0, 2),
+                "deadline_s": round(float(cur_t[4]), 3),
             }
 
         vehicles = []
         for v in range(self.cfg.num_vehicles):
             dist = float(self.env.distances[v])
-            rate = float(self.env._rate(dist))
+            rate = float(self.env.vehicle_rate(v))
+            pos = self.env.vehicle_position(v)
             vehicles.append(
                 {
                     "index": v,
                     "id": f"F{v + 1}",
-                    "action": v + 1,
+                    "action": self.cfg.vehicle_action(v),
                     "cpu_ghz": self.cfg.vehicle_capacities[v],
                     "distance_km": round(dist, 3),
                     "rate_mbps": round(rate, 1),
-                    "queue_s": round(self.env._queue_vehicle(v), 3),
+                    "queue_s": round(self.env.queue_vehicle(v), 3),
+                    "x": round(pos[0], 4) if pos is not None else None,
+                    "y": round(pos[1], 4) if pos is not None else None,
+                    "route_xy": self.vehicle_routes[v],
+                    "trail_xy": self.vehicle_trails[v],
                 }
             )
 
-        cloud = (
-            {
-                "id": "Cloud",
-                "action": self.cfg.cloud_action,
-                "cpu_ghz": self.cfg.f_cloud_ghz,
-                "backhaul_mbps": self.cfg.backhaul_mbps,
-                "enabled": True,
-            }
-            if self.cfg.include_cloud
-            else {
-                "id": "Cloud",
-                "action": None,
-                "cpu_ghz": self.cfg.f_cloud_ghz,
-                "backhaul_mbps": self.cfg.backhaul_mbps,
-                "enabled": False,
-            }
-        )
+        bs = {
+            "id": "BS (F0)",
+            "action": self.cfg.bs_action,
+            "cpu_ghz": self.cfg.f_local_ghz,
+            "queue_s": round(self.env.queue_local(), 3) if self.cfg.include_bs else 0.0,
+            "enabled": self.cfg.include_bs,
+        }
+
+        cloud = {
+            "id": "Cloud",
+            "action": self.cfg.cloud_action,
+            "cpu_ghz": self.cfg.f_cloud_ghz,
+            "backhaul_mbps": self.cfg.backhaul_mbps,
+            "enabled": self.cfg.include_cloud,
+        }
 
         return {
             "session_id": self.session_id,
@@ -421,38 +511,138 @@ class SimSession:
                 "slot": self.slot,
                 "policy": self.policy,
                 "seed": self.seed,
+                "include_bs": self.cfg.include_bs,
                 "num_vehicles": self.cfg.num_vehicles,
-                "backhaul_mbps": self.cfg.backhaul_mbps,
                 "include_cloud": self.cfg.include_cloud,
+                "backhaul_mbps": self.cfg.backhaul_mbps,
                 "f_local_ghz": self.cfg.f_local_ghz,
                 "f_vehicle_ghz": self.cfg.f_vehicle_ghz,
+                "vehicle_capacities": list(self.cfg.vehicle_capacities),
                 "f_cloud_ghz": self.cfg.f_cloud_ghz,
-                "tasks_per_slot": self.cfg.tasks_per_slot,
+                "tasks_per_slot": self.env.total_slot_tasks,
                 "action_dim": self.cfg.action_dim,
             },
             "model_info": self.model_info,
             "step_index": self.step_index,
-            "total_tasks": self.cfg.tasks_per_slot,
+            "total_tasks": self.env.total_slot_tasks,
             "done": self.done,
             "time_s": round(float(self.env.time), 3),
             "current_task": current_task,
-            "bs": {
-                "id": "BS (F0)",
-                "action": 0,
-                "cpu_ghz": self.cfg.f_local_ghz,
-                "queue_s": round(self.env._queue_local(), 3),
-            },
+            "bs": bs,
             "cloud": cloud,
             "vehicles": vehicles,
+            "mobility_bounds": self.mobility_bounds,
             "candidates": cands,
             "recommended_action": rec,
             "last_step": self.last_step,
             "kpis": self._kpis(),
+            "series": _downsample_series(self.series),
             "recent_log": list(reversed(self.log[-60:])),
         }
 
 
-app = FastAPI(title="VECC 3-Tier Offloading Simulator API", version="1.0.0")
+class CompareSession:
+    """Runs two policies side-by-side on identical slot & scenario config."""
+
+    def __init__(self, compare_id: str, req: CompareCreateRequest):
+        if req.left_policy == "manual" or req.right_policy == "manual":
+            raise HTTPException(
+                status_code=400,
+                detail="Chế độ so sánh song song không dùng 'manual'; hãy chọn 2 thuật toán tự động.",
+            )
+        self.compare_id = compare_id
+        self.lock = threading.Lock()
+        shared = req.model_dump(
+            include={
+                "slot",
+                "seed",
+                "include_bs",
+                "num_vehicles",
+                "include_cloud",
+                "backhaul_mbps",
+                "f_local_ghz",
+                "f_vehicle_ghz",
+                "vehicle_capacities",
+            }
+        )
+        self.left = SimSession(
+            f"{compare_id}-L",
+            SessionCreateRequest(
+                **shared, policy=req.left_policy, model_seed=req.left_model_seed
+            ),
+        )
+        self.right = SimSession(
+            f"{compare_id}-R",
+            SessionCreateRequest(
+                **shared, policy=req.right_policy, model_seed=req.right_model_seed
+            ),
+        )
+        self.agree_count = 0
+        self.left_wins = 0
+        self.right_wins = 0
+        self.ties = 0
+        self.divergences: list[dict[str, Any]] = []
+
+    def step_many(self, count: int = 1, run_all: bool = False) -> None:
+        max_steps = self.left.env.total_slot_tasks if run_all else count
+        for _ in range(max_steps):
+            if self.left.done and self.right.done:
+                break
+            el = self.left.step_once()
+            er = self.right.step_once()
+            if el is None or er is None:
+                break
+            if el["action"] == er["action"]:
+                self.agree_count += 1
+            else:
+                self.divergences.append(
+                    {
+                        "step": el["step"],
+                        "time_s": el["time_s"],
+                        "deadline_ms": round(el["deadline_s"] * 1000.0, 0),
+                        "left_label": el["label"],
+                        "left_delay_ms": el["total_delay_ms"],
+                        "left_tol_ms": el["tolerance_ms"],
+                        "right_label": er["label"],
+                        "right_delay_ms": er["total_delay_ms"],
+                        "right_tol_ms": er["tolerance_ms"],
+                    }
+                )
+                if len(self.divergences) > 80:
+                    self.divergences.pop(0)
+            if el["tolerance_ms"] + 1e-6 < er["tolerance_ms"]:
+                self.left_wins += 1
+            elif er["tolerance_ms"] + 1e-6 < el["tolerance_ms"]:
+                self.right_wins += 1
+            else:
+                self.ties += 1
+
+    def snapshot(self) -> dict[str, Any]:
+        ls = self.left.snapshot()
+        rs = self.right.snapshot()
+        steps = min(ls["step_index"], rs["step_index"])
+        lk = ls["kpis"]
+        rk = rs["kpis"]
+        return {
+            "compare_id": self.compare_id,
+            "left": ls,
+            "right": rs,
+            "diff": {
+                "steps": steps,
+                "agree_count": self.agree_count,
+                "agree_rate": round(self.agree_count / steps, 4) if steps > 0 else 0.0,
+                "delta_mean_tol_ms": round(lk["mean_tolerance_ms"] - rk["mean_tolerance_ms"], 2),
+                "delta_p95_tol_ms": round(lk["p95_tolerance_ms"] - rk["p95_tolerance_ms"], 2),
+                "delta_drop_rate": round(lk["drop_rate"] - rk["drop_rate"], 4),
+                "left_wins": self.left_wins,
+                "right_wins": self.right_wins,
+                "ties": self.ties,
+                "recent_divergences": list(reversed(self.divergences[-40:])),
+            },
+        }
+
+
+app = FastAPI(title="VECC 3-Tier Offloading Simulator API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -461,6 +651,7 @@ app.add_middleware(
 )
 
 SESSIONS: dict[str, SimSession] = {}
+COMPARES: dict[str, CompareSession] = {}
 SESSIONS_LOCK = threading.Lock()
 MAX_SESSIONS = 32
 
@@ -473,6 +664,14 @@ def _get_session(session_id: str) -> SimSession:
     return sess
 
 
+def _get_compare(compare_id: str) -> CompareSession:
+    with SESSIONS_LOCK:
+        comp = COMPARES.get(compare_id)
+    if comp is None:
+        raise HTTPException(status_code=404, detail=f"Compare session '{compare_id}' not found")
+    return comp
+
+
 @app.get("/api/meta")
 def get_meta() -> dict[str, Any]:
     base_cfg = SimulationConfig.from_yaml(DEFAULT_CONFIG_PATH)
@@ -480,6 +679,7 @@ def get_meta() -> dict[str, Any]:
         "policies": [
             {"id": "manual", "label": "Thủ công (Click node/bảng)"},
             {"id": "aodai", "label": "AODAI (Dueling + Double + EMA)"},
+            {"id": "d3qn", "label": "D3QN (Dueling + Double)"},
             {"id": "dqn", "label": "DQN (Value-based)"},
             {"id": "sl", "label": "SL — Trễ nhỏ nhất"},
             {"id": "st", "label": "ST — Tolerance nhỏ nhất"},
@@ -489,9 +689,12 @@ def get_meta() -> dict[str, Any]:
             "slot": 120,
             "policy": "aodai",
             "seed": 42,
+            "include_bs": base_cfg.include_bs,
             "num_vehicles": base_cfg.num_vehicles,
-            "backhaul_mbps": base_cfg.backhaul_mbps,
             "include_cloud": base_cfg.include_cloud,
+            "backhaul_mbps": base_cfg.backhaul_mbps,
+            "f_local_ghz": base_cfg.f_local_ghz,
+            "f_vehicle_ghz": base_cfg.f_vehicle_ghz,
         },
         "slot_range": {"min": 0, "max": 199, "test_start": 120, "test_end": 149},
         "checkpoints": _discover_checkpoints(),
@@ -532,11 +735,39 @@ def step_session(session_id: str, req: StepRequest) -> dict[str, Any]:
         if req.action is not None:
             sess.step_once(explicit_action=req.action)
         else:
-            for _ in range(req.count):
+            max_steps = sess.env.total_slot_tasks if req.run_all else req.count
+            for _ in range(max_steps):
                 if sess.done:
                     break
                 sess.step_once(explicit_action=None)
         return sess.snapshot()
+
+
+@app.post("/api/compare")
+def create_compare(req: CompareCreateRequest) -> dict[str, Any]:
+    cid = uuid.uuid4().hex[:12]
+    comp = CompareSession(cid, req)
+    with SESSIONS_LOCK:
+        if len(COMPARES) >= MAX_SESSIONS:
+            oldest = next(iter(COMPARES))
+            COMPARES.pop(oldest, None)
+        COMPARES[cid] = comp
+    return comp.snapshot()
+
+
+@app.get("/api/compare/{compare_id}")
+def read_compare(compare_id: str) -> dict[str, Any]:
+    comp = _get_compare(compare_id)
+    with comp.lock:
+        return comp.snapshot()
+
+
+@app.post("/api/compare/{compare_id}/step")
+def step_compare(compare_id: str, req: CompareStepRequest) -> dict[str, Any]:
+    comp = _get_compare(compare_id)
+    with comp.lock:
+        comp.step_many(count=req.count, run_all=req.run_all)
+        return comp.snapshot()
 
 
 # Serve built React frontend when available

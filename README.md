@@ -11,7 +11,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 npm ci --prefix web/frontend
-./run_demo.sh
+npm run build --prefix web/frontend
+python -m uvicorn web.backend.server:app --host 127.0.0.1 --port 8000
 ```
 
 Open http://127.0.0.1:8000. The simulator uses synthetic traces and tasks when the local dataset is missing. To use your own dataset, place GPS traces in `data/gps/` and task CSVs in `data/tasks/data800/`.

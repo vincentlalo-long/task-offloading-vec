@@ -51,7 +51,7 @@ def test_greedy_agents_one_slot():
 def test_dqn_family_one_slot_and_checkpoint(tmp_path):
     cfg = SimulationConfig.from_yaml(ROOT / "configs/smoke.yaml")
     env = VecEnv(cfg, root_dir=ROOT, seed=123)
-    variants = [(False, False), (True, False), (False, True), (True, True)]
+    variants = [(False, False), (True, True)]  # DQN and D3QN
     for double, dueling in variants:
         agent = DQNAgent(
             state_dim=cfg.state_dim,
